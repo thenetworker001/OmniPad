@@ -1,0 +1,57 @@
+package com.omnipad.data.network
+
+import com.omnipad.data.model.GamepadButton
+import com.omnipad.data.model.GamepadState
+import org.json.JSONObject
+
+object GamepadPacketSerializer {
+
+    fun serialize(state: GamepadState): String {
+
+        // Button states
+        val buttons = JSONObject().apply {
+            put("a", GamepadButton.A in state.pressedButtons)
+            put("b", GamepadButton.B in state.pressedButtons)
+            put("x", GamepadButton.X in state.pressedButtons)
+            put("y", GamepadButton.Y in state.pressedButtons)
+
+            put("lb", GamepadButton.LEFT_BUMPER in state.pressedButtons)
+            put("rb", GamepadButton.RIGHT_BUMPER in state.pressedButtons)
+
+            put("ls", GamepadButton.LEFT_STICK in state.pressedButtons)
+            put("rs", GamepadButton.RIGHT_STICK in state.pressedButtons)
+
+            put("start", GamepadButton.START in state.pressedButtons)
+            put("select", GamepadButton.BACK in state.pressedButtons)
+            put("guide", GamepadButton.GUIDE in state.pressedButtons)
+        }
+
+        // Analog sticks
+        val sticks = JSONObject().apply {
+            put("lx", state.leftStickX)
+            put("ly", state.leftStickY)
+            put("rx", state.rightStickX)
+            put("ry", state.rightStickY)
+        }
+
+        // Triggers
+        val triggers = JSONObject().apply {
+            put("lt", state.leftTrigger)
+            put("rt", state.rightTrigger)
+        }
+
+        // D-pad
+        val dpad = JSONObject().apply {
+            put("x", state.dpadX)
+            put("y", state.dpadY)
+        }
+
+        // Complete controller packet
+        return JSONObject().apply {
+            put("buttons", buttons)
+            put("sticks", sticks)
+            put("triggers", triggers)
+            put("dpad", dpad)
+        }.toString()
+    }
+}

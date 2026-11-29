@@ -1,0 +1,327 @@
+package com.omnipad.ui.screens.layouts
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.omnipad.data.model.ControllerLayout
+import com.omnipad.ui.theme.OmniSurface
+import com.omnipad.ui.viewmodel.LayoutViewModel
+
+@Composable
+fun LayoutsScreen(
+    layoutViewModel: LayoutViewModel,
+    onOpenLayout: (String) -> Unit,
+    onCreateLayout: () -> Unit,
+    onEditLayout: (String) -> Unit
+) {
+    val layoutsFromViewModel by layoutViewModel.layouts.collectAsState()
+    val activeLayoutId by layoutViewModel.activeLayoutId.collectAsState()
+
+    val layouts = layoutsFromViewModel.sortedWith(
+        compareBy<ControllerLayout> {
+            when {
+                it.id == activeLayoutId -> 0
+                it.isBuiltIn -> 2
+                else -> 1
+            }
+        }
+    )
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 20.dp, vertical = 16.dp)
+    ) {
+        Text(
+            text = "My Layouts",
+            style = MaterialTheme.typography.headlineMedium,
+            color = MaterialTheme.colorScheme.onBackground
+        )
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        Button(
+            onClick = onCreateLayout,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("＋  Create New Layout")
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(minSize = 240.dp),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(bottom = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            items(layouts, key = { it.id }) { layout ->
+                LayoutCard(
+                    layout = layout,
+                    isActive = activeLayoutId == layout.id,
+                    onActivate = {
+                        layoutViewModel.activateLayout(layout.id)
+                    },
+                    onDuplicate = {
+                        layoutViewModel.duplicateLayout(layout)
+                    },
+                    onDelete = {
+                        layoutViewModel.deleteLayout(layout.id)
+                    },
+                    onOpen = {
+                        onOpenLayout(layout.id)
+                    },
+                    onRename = { newName ->
+                        layoutViewModel.renameLayout(layout.id, newName)
+                    },
+                    onEdit = {
+                        onEditLayout(layout.id)
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LayoutCard(
+    layout: ControllerLayout,
+    isActive: Boolean,
+    onActivate: () -> Unit,
+    onDuplicate: () -> Unit,
+    onDelete: () -> Unit,
+    onOpen: () -> Unit,
+    onRename: (String) -> Unit,
+    onEdit: () -> Unit
+) {
+    var menuExpanded by remember { mutableStateOf(false) }
+    var showDeleteDialog by remember { mutableStateOf(false) }
+    var showRenameDialog by remember { mutableStateOf(false) }
+
+    var newLayoutName by remember(layout.id) {
+        mutableStateOf(layout.name)
+    }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        border = if (isActive) {
+            BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+        } else {
+            null
+        },
+        colors = CardDefaults.cardColors(
+            containerColor = OmniSurface
+        )
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+
+                    if (isActive) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(8.dp)
+                                    .background(
+                                        MaterialTheme.colorScheme.primary,
+                                        CircleShape
+                                    )
+                            )
+
+                            Text(
+                                text = "ACTIVE",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(6.dp))
+                    }
+
+                    Text(
+                        text = layout.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+
+                    Text(
+                        text = if (layout.isBuiltIn) "DEFAULT" else "CUSTOM",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                Box {
+                    IconButton(
+                        onClick = { menuExpanded = true }
+                    ) {
+                        Text(
+                            text = "⋮",
+                            style = MaterialTheme.typography.headlineSmall
+                        )
+                    }
+
+                    DropdownMenu(
+                        expanded = menuExpanded,
+                        onDismissRequest = { menuExpanded = false }
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text("Set as Active") },
+                            enabled = !isActive,
+                            onClick = {
+                                menuExpanded = false
+                                onActivate()
+                            }
+                        )
+
+                        DropdownMenuItem(
+                            text = { Text("Duplicate") },
+                            onClick = {
+                                menuExpanded = false
+                                onDuplicate()
+                            }
+                        )
+
+                        DropdownMenuItem(
+                            text = { Text("Rename") },
+                            enabled = !layout.isBuiltIn,
+                            onClick = {
+                                menuExpanded = false
+                                newLayoutName = layout.name
+                                showRenameDialog = true
+                            }
+                        )
+
+                        DropdownMenuItem(
+                            text = { Text("Delete") },
+                            enabled = !layout.isBuiltIn,
+                            onClick = {
+                                menuExpanded = false
+                                showDeleteDialog = true
+                            }
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedButton(
+                    onClick = onEdit,
+                    enabled = !layout.isBuiltIn,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Edit Layout")
+                }
+
+                Button(
+                    onClick = onOpen,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Open Layout")
+                }
+            }
+        }
+    }
+
+    if (showDeleteDialog) {
+        AlertDialog(
+            onDismissRequest = {
+                showDeleteDialog = false
+            },
+            title = {
+                Text("Delete Layout?")
+            },
+            text = {
+                Text(
+                    "Are you sure you want to delete \"${layout.name}\"? " +
+                            "This action cannot be undone."
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showDeleteDialog = false
+                        onDelete()
+                    }
+                ) {
+                    Text("Delete")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showDeleteDialog = false
+                    }
+                ) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
+    if (showRenameDialog) {
+        AlertDialog(
+            onDismissRequest = {
+                showRenameDialog = false
+            },
+            title = {
+                Text("Rename Layout")
+            },
+            text = {
+                OutlinedTextField(
+                    value = newLayoutName,
+                    onValueChange = {
+                        newLayoutName = it
+                    },
+                    label = {
+                        Text("Layout name")
+                    },
+                    singleLine = true
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onRename(newLayoutName)
+                        showRenameDialog = false
+                    },
+                    enabled = newLayoutName.isNotBlank() &&
+                            newLayoutName.trim() != layout.name
+                ) {
+                    Text("Save")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showRenameDialog = false
+                    }
+                ) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+}

@@ -1,0 +1,322 @@
+package com.omnipad.ui.navigation
+
+import android.app.Activity
+import android.content.pm.ActivityInfo
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.omnipad.data.database.DatabaseProvider
+import com.omnipad.data.repository.LayoutRepository
+import com.omnipad.data.repository.SettingsRepository
+import com.omnipad.ui.screens.controller.ControllerScreen
+import com.omnipad.ui.screens.editor.LayoutEditorScreen
+import com.omnipad.ui.screens.home.HomeScreen
+import com.omnipad.ui.screens.layouts.LayoutsScreen
+import com.omnipad.ui.viewmodel.LayoutViewModel
+import com.omnipad.ui.viewmodel.LayoutViewModelFactory
+import com.omnipad.ui.viewmodel.ConnectionViewModel
+import com.omnipad.ui.screens.connection.ConnectionScreen
+import androidx.compose.runtime.collectAsState
+import com.omnipad.data.model.BuiltInLayouts
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Alignment
+import androidx.compose.runtime.collectAsState
+import androidx.compose.material3.CircularProgressIndicator
+
+private object Routes {
+    const val HOME = "home"
+    const val LAYOUTS = "layouts"
+    const val SETTINGS = "settings"
+    const val CONTROLLER = "controller"
+    const val EDITOR = "editor"
+    const val CONNECTION = "connection"
+    const val EDIT_EXISTING = "editor/{layoutId}"
+}
+
+@Composable
+fun OmniPadApp() {
+
+    val context = LocalContext.current
+
+    // Initialize the database.
+    val database = remember(context) {
+        DatabaseProvider.getDatabase(context)
+    }
+
+    // Create the layout repository.
+    val repository = remember(database) {
+        LayoutRepository(database.controllerLayoutDao())
+    }
+
+    // Create the settings repository.
+    val settingsRepository = remember(context) {
+        SettingsRepository(context)
+    }
+
+    // Create the ViewModel factory.
+    val factory = remember(repository, settingsRepository) {
+        LayoutViewModelFactory(
+            repository,
+            settingsRepository
+        )
+    }
+
+    // Obtain the shared ViewModel.
+    val layoutViewModel: LayoutViewModel = viewModel(
+        factory = factory
+    )
+
+    val connectionViewModel: ConnectionViewModel = viewModel()
+
+    val navController = rememberNavController()
+
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = backStackEntry?.destination?.route
+
+    SideEffect {
+        val activity = context as? Activity
+
+        activity?.requestedOrientation =
+            if (
+                currentRoute == Routes.EDITOR ||
+                currentRoute == Routes.EDIT_EXISTING ||
+                currentRoute == Routes.CONTROLLER
+            ) {
+                ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+            } else {
+                ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            }
+
+        activity?.window?.let { window ->
+
+            val controller = WindowCompat.getInsetsController(
+                window,
+                window.decorView
+            )
+
+            if (currentRoute == Routes.CONTROLLER) {
+
+                controller.hide(
+                    WindowInsetsCompat.Type.systemBars()
+                )
+
+                controller.systemBarsBehavior =
+                    WindowInsetsControllerCompat
+                        .BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+
+            } else {
+
+                controller.show(
+                    WindowInsetsCompat.Type.systemBars()
+                )
+            }
+        }
+    }
+
+    val navigateToTopLevel: (String) -> Unit = { route ->
+        navController.navigate(route) {
+            popUpTo(navController.graph.findStartDestination().id) {
+                saveState = true
+            }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+
+    Scaffold(
+        bottomBar = {
+            if (
+                currentRoute != Routes.EDITOR &&
+                currentRoute != Routes.EDIT_EXISTING &&
+                currentRoute != Routes.CONTROLLER &&
+                currentRoute != Routes.CONNECTION
+            ) {
+                NavigationBar {
+
+                    NavigationBarItem(
+                        selected = currentRoute == Routes.HOME,
+                        onClick = {
+                            navController.popBackStack(
+                                route = Routes.HOME,
+                                inclusive = false
+                            )
+                        },
+                        icon = { Text("⌂") },
+                        label = {
+                            Text(
+                                text = "Home",
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                        }
+                    )
+
+                    NavigationBarItem(
+                        selected = currentRoute == Routes.LAYOUTS,
+                        onClick = {
+                            navigateToTopLevel(Routes.LAYOUTS)
+                        },
+                        icon = { Text("▦") },
+                        label = {
+                            Text(
+                                text = "Layouts",
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                        }
+                    )
+
+                    NavigationBarItem(
+                        selected = currentRoute == Routes.SETTINGS,
+                        onClick = {
+                            navigateToTopLevel(Routes.SETTINGS)
+                        },
+                        icon = { Text("⚙") },
+                        label = {
+                            Text(
+                                text = "Settings",
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                        }
+                    )
+                }
+            }
+        }
+    ) { innerPadding ->
+
+        NavHost(
+            navController = navController,
+            startDestination = Routes.HOME,
+            modifier = if (
+                currentRoute == Routes.EDITOR ||
+                currentRoute == Routes.EDIT_EXISTING ||
+                currentRoute == Routes.CONTROLLER
+            ) {
+                Modifier
+            } else {
+                Modifier.padding(innerPadding)
+            }
+        ) {
+
+            composable(Routes.HOME) {
+                HomeScreen(
+                    layoutViewModel = layoutViewModel,
+                    connectionViewModel = connectionViewModel,
+                    onStartController = {
+                        navController.navigate(Routes.CONTROLLER)
+                    },
+                    onChangeLayout = {
+                        navController.navigate(Routes.LAYOUTS)
+                    },
+                    onManageConnection = {
+                        navController.navigate(Routes.CONNECTION)
+                    }
+                )
+            }
+
+            composable(Routes.LAYOUTS) {
+                LayoutsScreen(
+                    layoutViewModel = layoutViewModel,
+                    onOpenLayout = { layoutId ->
+                        layoutViewModel.activateLayout(layoutId)
+                        navController.navigate(Routes.CONTROLLER)
+                    },
+                    onCreateLayout = {
+                        navController.navigate(Routes.EDITOR)
+                    },
+                    onEditLayout = { layoutId ->
+                        navController.navigate("editor/$layoutId")
+                    }
+                )
+            }
+
+            composable(Routes.SETTINGS) {
+                Text("Settings screen")
+            }
+
+            composable(Routes.EDITOR) {
+                LayoutEditorScreen(
+                    layoutViewModel = layoutViewModel,
+                    initialLayout = null,
+                    onBack = {
+                        navController.popBackStack()
+                    }
+                )
+            }
+
+            composable(Routes.EDIT_EXISTING) { backStackEntry ->
+
+                val layoutId = backStackEntry.arguments?.getString("layoutId")
+
+                val layouts by layoutViewModel.layouts.collectAsState()
+
+                val selectedLayout = layouts.firstOrNull {
+                    it.id == layoutId
+                }
+
+                if (selectedLayout != null && !selectedLayout.isBuiltIn) {
+
+                    LayoutEditorScreen(
+                        layoutViewModel = layoutViewModel,
+                        initialLayout = selectedLayout,
+                        onBack = {
+                            navController.popBackStack()
+                        }
+                    )
+
+                } else {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator()
+                    }
+                }
+            }
+
+            composable(Routes.CONTROLLER) {
+
+                val layouts by layoutViewModel.layouts.collectAsState()
+                val activeLayoutId by layoutViewModel.activeLayoutId.collectAsState()
+
+                val activeLayout = layouts.firstOrNull {
+                    it.id == activeLayoutId
+                } ?: BuiltInLayouts.DEFAULT_GAMEPAD
+
+                ControllerScreen(
+                    layout = activeLayout,
+                    connectionViewModel = connectionViewModel,
+                    onExit = {
+                        navController.popBackStack()
+                    }
+                )
+            }
+
+            composable(Routes.CONNECTION) {
+                ConnectionScreen(
+                    connectionViewModel = connectionViewModel,
+                    onBack = {
+                        navController.popBackStack()
+                    }
+                )
+            }
+        }
+    }
+}
