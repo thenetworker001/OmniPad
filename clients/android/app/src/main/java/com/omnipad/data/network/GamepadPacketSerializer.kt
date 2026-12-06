@@ -6,6 +6,10 @@ import org.json.JSONObject
 
 object GamepadPacketSerializer {
 
+    // NaN and infinity sanitization/control
+    private fun Float.finiteOrZero(): Float {
+        return if (isFinite()) this else 0f
+    }
     fun serialize(state: GamepadState): String {
 
         // Button states
@@ -28,16 +32,16 @@ object GamepadPacketSerializer {
 
         // Analog sticks
         val sticks = JSONObject().apply {
-            put("lx", state.leftStickX)
-            put("ly", state.leftStickY)
-            put("rx", state.rightStickX)
-            put("ry", state.rightStickY)
+            put("lx", state.leftStickX.finiteOrZero())
+            put("ly", state.leftStickY.finiteOrZero())
+            put("rx", state.rightStickX.finiteOrZero())
+            put("ry", state.rightStickY.finiteOrZero())
         }
 
         // Triggers
         val triggers = JSONObject().apply {
-            put("lt", state.leftTrigger)
-            put("rt", state.rightTrigger)
+            put("lt", state.leftTrigger.finiteOrZero())
+            put("rt", state.rightTrigger.finiteOrZero())
         }
 
         // D-pad

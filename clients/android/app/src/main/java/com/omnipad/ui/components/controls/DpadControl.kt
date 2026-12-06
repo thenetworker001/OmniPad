@@ -105,6 +105,8 @@ private fun DPadSegment(
     onReleased: () -> Unit = {}
 ) {
     var isPressed by remember { mutableStateOf(false) }
+    val currentOnPressed by rememberUpdatedState(onPressed)
+    val currentOnReleased by rememberUpdatedState(onReleased)
 
     val scale by animateFloatAsState(
         targetValue = if (isPressed) 0.90f else 1f,
@@ -115,20 +117,16 @@ private fun DPadSegment(
         modifier = modifier
             .then(
                 if (interactionEnabled) {
-                    Modifier.pointerInput(
-                        interactionEnabled,
-                        onPressed,
-                        onReleased
-                    ) {
+                    Modifier.pointerInput(interactionEnabled) {
                         detectTapGestures(
                             onPress = {
                                 isPressed = true
                                 try {
-                                    onPressed()
+                                    currentOnPressed()
                                     tryAwaitRelease()
                                 } finally {
                                     isPressed = false
-                                    onReleased()
+                                    currentOnReleased()
                                 }
                             }
                         )

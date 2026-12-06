@@ -8,7 +8,6 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
-import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -17,7 +16,6 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.unit.sp
 import com.omnipad.data.model.ControlAppearance
 import com.omnipad.data.model.ControlShape
 
@@ -38,12 +36,7 @@ fun TriggerControl(
         label = "triggerValue"
     )
 
-    val triggerColor = Color(
-        red = appearance.color.red / 255f,
-        green = appearance.color.green / 255f,
-        blue = appearance.color.blue / 255f,
-        alpha = appearance.color.opacity
-    )
+    val triggerColor = appearance.color.toComposeColor()
 
     val backgroundColor = lerp(
         start = triggerColor,

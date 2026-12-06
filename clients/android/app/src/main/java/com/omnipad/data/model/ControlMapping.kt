@@ -13,8 +13,7 @@ sealed interface ControlMapping {
     @Serializable
     data class JoystickMapping(
         val xAxis: GamepadAxis,
-        val yAxis: GamepadAxis,
-        val clickButton: GamepadButton? = null
+        val yAxis: GamepadAxis
     ) : ControlMapping
 
     @Serializable

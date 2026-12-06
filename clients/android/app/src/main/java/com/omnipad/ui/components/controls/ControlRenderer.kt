@@ -104,12 +104,7 @@ fun ControlRenderer(
                         val dpadColor = appearance.color
 
                         DPadControl(
-                            color = Color(
-                                red = dpadColor.red / 255f,
-                                green = dpadColor.green / 255f,
-                                blue = dpadColor.blue / 255f,
-                                alpha = dpadColor.opacity
-                            ),
+                            color = appearance.color.toComposeColor(),
                             modifier = Modifier.fillMaxSize(),
                             interactionEnabled = interactionEnabled,
 
@@ -154,12 +149,7 @@ fun ControlRenderer(
 
                         AnalogStickControl(
                             modifier = Modifier.fillMaxSize(),
-                            color = Color(
-                                red = stickColor.red / 255f,
-                                green = stickColor.green / 255f,
-                                blue = stickColor.blue / 255f,
-                                alpha = stickColor.opacity
-                            ),
+                            color = appearance.color.toComposeColor(),
                             interactionEnabled = interactionEnabled,
                             onValueChange = { x, y ->
                                 onAxisValueChanged(mapping.xAxis, x)

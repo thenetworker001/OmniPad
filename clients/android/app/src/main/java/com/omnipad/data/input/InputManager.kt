@@ -30,6 +30,9 @@ class InputManager {
 
     fun updateAxis(axis: GamepadAxis, value: Float) {
 
+        // NaN and infinity value sanitization/control
+        if (!value.isFinite()) return
+
         _state.value = when (axis) {
 
             GamepadAxis.LEFT_STICK_X ->

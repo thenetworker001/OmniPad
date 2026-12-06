@@ -39,7 +39,6 @@ import com.omnipad.data.model.BuiltInLayouts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Alignment
-import androidx.compose.runtime.collectAsState
 import androidx.compose.material3.CircularProgressIndicator
 
 private object Routes {

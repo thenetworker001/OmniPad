@@ -50,12 +50,7 @@ fun ButtonControl(
         )
     }
 
-    val buttonColor = Color(
-        red = appearance.color.red / 255f,
-        green = appearance.color.green / 255f,
-        blue = appearance.color.blue / 255f,
-        alpha = appearance.color.opacity
-    )
+    val buttonColor = appearance.color.toComposeColor()
 
     Box(
         modifier = modifier

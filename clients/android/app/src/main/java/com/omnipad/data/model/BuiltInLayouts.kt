@@ -130,8 +130,7 @@ object BuiltInLayouts {
                     type = ControlType.ANALOG_STICK,
                     mapping = ControlMapping.JoystickMapping(
                         xAxis = GamepadAxis.LEFT_STICK_X,
-                        yAxis = GamepadAxis.LEFT_STICK_Y,
-                        clickButton = GamepadButton.LEFT_STICK
+                        yAxis = GamepadAxis.LEFT_STICK_Y
                     )
                 ),
                 appearance = ControlAppearance(
@@ -153,8 +152,7 @@ object BuiltInLayouts {
                     type = ControlType.ANALOG_STICK,
                     mapping = ControlMapping.JoystickMapping(
                         xAxis = GamepadAxis.RIGHT_STICK_X,
-                        yAxis = GamepadAxis.RIGHT_STICK_Y,
-                        clickButton = GamepadButton.RIGHT_STICK
+                        yAxis = GamepadAxis.RIGHT_STICK_Y
                     )
                 ),
                 appearance = ControlAppearance(
