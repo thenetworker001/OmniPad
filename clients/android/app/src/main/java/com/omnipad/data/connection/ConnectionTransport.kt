@@ -2,6 +2,7 @@ package com.omnipad.data.connection
 
 interface ConnectionTransport {
 
+    val type: TransportType
     suspend fun connect(device: ServerDevice)
 
     suspend fun disconnect()

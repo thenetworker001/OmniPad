@@ -7,7 +7,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -15,8 +14,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import java.net.SocketTimeoutException
 import kotlinx.coroutines.flow.asStateFlow
+import java.net.SocketTimeoutException
+import java.util.concurrent.atomic.AtomicBoolean
+import android.util.Log
 
 class ConnectionManager(
     private val transport: ConnectionTransport,
@@ -24,10 +25,15 @@ class ConnectionManager(
 ) {
 
     private val mutex = Mutex()
+    private val stateLock = Any()
 
-    private var heartbeatJob: Job? = null
+    private val isClosed = AtomicBoolean(false)
+
     @Volatile
-    private var isClosed = false
+    private var heartbeatJob: Job? = null
+
+    @Volatile
+    private var activeConnectionToken: Any? = null
 
     private val _connectionState =
         kotlinx.coroutines.flow.MutableStateFlow<ConnectionState>(
@@ -40,186 +46,277 @@ class ConnectionManager(
         private const val HEARTBEAT_INTERVAL_MS = 2_000L
         private const val HEARTBEAT_TIMEOUT_MS = 6_000L
         private const val RECEIVE_RETRY_DELAY_MS = 50L
+        private const val HANDSHAKE_TIMEOUT_MS = 3_000L
+        private const val HELLO_RETRY_INTERVAL_MS = 1_000L
+        private const val TAG = "OmniPadConnection"
     }
 
-    suspend fun connect(device: ServerDevice) = mutex.withLock {
-
-        check(!isClosed) {
-            "Connection manager has been closed."
-        }
-
-        check(_connectionState.value !is ConnectionState.Connected) {
-            "Already connected."
-        }
-
-        check(_connectionState.value !is ConnectionState.Connecting) {
-            "Connection attempt already in progress."
-        }
-
-        _connectionState.value =
-            ConnectionState.Connecting(device.id)
-
-        try {
-            require(TransportType.WIFI in device.supportedTransports) {
-                "Wi-Fi is not supported by this device."
+    suspend fun connect(device: ServerDevice) {
+        mutex.withLock {
+            check(!isClosed.get()) {
+                "Connection manager has been closed."
             }
 
-            transport.connect(device)
+            check(_connectionState.value !is ConnectionState.Connected) {
+                "Already connected."
+            }
 
-            val hello = ProtocolSerializer.serialize(
-                ProtocolMessage(
-                    type = ProtocolMessageType.HELLO
-                )
-            )
+            check(_connectionState.value !is ConnectionState.Connecting) {
+                "Connection attempt already in progress."
+            }
 
-            var response: ProtocolMessage? = null
+            activeConnectionToken = null
+            setState(ConnectionState.Connecting(device.id))
 
-            for (attempt in 1..3) {
-                transport.send(hello)
-
-                try {
-                    response = ProtocolSerializer.deserialize(
-                        transport.receive()
-                    )
-                    break
-                } catch (error: SocketTimeoutException) {
-                    if (attempt == 3) throw error
+            try {
+                require(transport.type in device.supportedTransports) {
+                    "${transport.type} is not supported by this device."
                 }
-            }
 
-            require(response?.type == ProtocolMessageType.HELLO_ACK) {
-                "Invalid response from server."
-            }
+                transport.connect(device)
 
-            require(response.version == 1) {
-                "Unsupported protocol version."
-            }
+                check(!isClosed.get()) {
+                    "Connection manager has been closed."
+                }
 
-            _connectionState.value =
-                ConnectionState.Connected(
-                    ActiveConnection(
-                        deviceId = device.id,
-                        deviceName = device.name,
-                        transportType = TransportType.WIFI
+                val hello = ProtocolSerializer.serialize(
+                    ProtocolMessage(
+                        type = ProtocolMessageType.HELLO
                     )
                 )
 
-            heartbeatJob = scope.launch {
-                monitorConnection()
-            }
+                // Wait for HELLO_ACK within a bounded time.
+                val handshakeDeadline =
+                    System.nanoTime() + HANDSHAKE_TIMEOUT_MS * 1_000_000L
 
-            if (isClosed) {
-                heartbeatJob?.cancel()
-                heartbeatJob = null
+                val retryIntervalNanos =
+                    HELLO_RETRY_INTERVAL_MS * 1_000_000L
+
+                var nextHelloAt = 0L
+                var handshakeResponse: ProtocolMessage? = null
+
+                while (System.nanoTime() < handshakeDeadline) {
+                    val now = System.nanoTime()
+
+                    // Send HELLO immediately, then retry periodically.
+                    if (now >= nextHelloAt) {
+                        transport.send(hello)
+                        nextHelloAt = System.nanoTime() + retryIntervalNanos
+                    }
+
+                    val message = try {
+                        ProtocolSerializer.deserialize(
+                            transport.receive()
+                        )
+                    } catch (error: SocketTimeoutException) {
+                        delay(RECEIVE_RETRY_DELAY_MS)
+                        continue
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (error: Exception) {
+                        // Ignore malformed or unrecognized messages.
+                        delay(RECEIVE_RETRY_DELAY_MS)
+                        continue
+                    }
+
+                    // Ignore valid messages that aren't HELLO_ACK.
+                    if (message.type != ProtocolMessageType.HELLO_ACK) {
+                        delay(RECEIVE_RETRY_DELAY_MS)
+                        continue
+                    }
+
+                    // Reject unsupported protocol versions.
+                    require(message.version == 1) {
+                        "Unsupported protocol version."
+                    }
+
+                    handshakeResponse = message
+                    break
+                }
+
+                requireNotNull(handshakeResponse) {
+                    "Handshake timed out waiting for HELLO_ACK."
+                }
+
+                synchronized(stateLock) {
+                    check(!isClosed.get()) {
+                        "Connection manager has been closed."
+                    }
+
+                    val connectionToken = Any()
+                    activeConnectionToken = connectionToken
+
+                    _connectionState.value =
+                        ConnectionState.Connected(
+                            ActiveConnection(
+                                deviceId = device.id,
+                                deviceName = device.name,
+                                transportType = transport.type
+                            )
+                        )
+
+                    heartbeatJob = scope.launch {
+                        monitorConnection(connectionToken)
+                    }
+                }
+
+            } catch (error: CancellationException) {
+                activeConnectionToken = null
                 cleanupTransport()
-                _connectionState.value = ConnectionState.Disconnected
-            }
+                setState(ConnectionState.Disconnected)
+                throw error
 
-        } catch (error: CancellationException) {
+            } catch (error: Exception) {
+                activeConnectionToken = null
+                cleanupTransport()
 
-            cleanupTransport()
-
-            _connectionState.value =
-                ConnectionState.Disconnected
-
-            throw error
-
-        } catch (error: Exception) {
-
-            cleanupTransport()
-
-            if (isClosed) {
-                _connectionState.value = ConnectionState.Disconnected
-            } else {
-                _connectionState.value =
-                    ConnectionState.Error(
-                        message = error.message ?: "Connection failed.",
-                        canRetry = true
+                if (isClosed.get()) {
+                    setState(ConnectionState.Disconnected)
+                } else {
+                    setState(
+                        ConnectionState.Error(
+                            message = error.message ?: "Connection failed.",
+                            canRetry = true
+                        )
                     )
+                }
             }
         }
     }
 
     suspend fun disconnect() {
+        var heartbeatToJoin: Job? = null
 
-        heartbeatJob?.cancelAndJoin()
-        heartbeatJob = null
+        try {
+            mutex.withLock {
+                if (isClosed.get()) {
+                    return@withLock
+                }
 
-        mutex.withLock {
+                // Invalidate the current connection first.
+                activeConnectionToken = null
 
-            if (_connectionState.value is ConnectionState.Disconnected) {
-                return@withLock
+                heartbeatToJoin = heartbeatJob
+                heartbeatJob = null
+
+                // Stop heartbeat before sending DISCONNECT.
+                heartbeatToJoin?.cancel()
+
+                if (_connectionState.value is ConnectionState.Disconnected) {
+                    return@withLock
+                }
+
+                val activeConnection =
+                    (_connectionState.value as? ConnectionState.Connected)
+                        ?.connection
+
+                if (activeConnection != null) {
+                    setState(
+                        ConnectionState.Disconnecting(activeConnection)
+                    )
+                }
+
+                try {
+                    // Notify the server before closing the UDP socket.
+                    if (activeConnection != null) {
+                        val disconnectMessage = ProtocolSerializer.serialize(
+                            ProtocolMessage(
+                                type = ProtocolMessageType.DISCONNECT
+                            )
+                        )
+
+                        try {
+                            transport.send(disconnectMessage)
+
+                            Log.i(
+                                TAG,
+                                "Disconnect notification sent to server."
+                            )
+
+                        } catch (error: CancellationException) {
+                            throw error
+
+                        } catch (error: Exception) {
+                            // Notification is best-effort.
+                            // Always continue with local transport cleanup.
+                            Log.w(
+                                TAG,
+                                "Could not send disconnect notification.",
+                                error
+                            )
+                        }
+                    }
+
+                    // Close the socket regardless of notification success.
+                    transport.disconnect()
+
+                    setState(ConnectionState.Disconnected)
+
+                } catch (error: CancellationException) {
+                    cleanupTransport()
+                    setState(ConnectionState.Disconnected)
+                    throw error
+
+                } catch (error: Exception) {
+                    setState(
+                        ConnectionState.Error(
+                            message = error.message ?: "Disconnection failed.",
+                            canRetry = true
+                        )
+                    )
+                }
             }
 
-            val activeConnection =
-                (_connectionState.value as? ConnectionState.Connected)
-                    ?.connection
+        } finally {
+            withContext(NonCancellable) {
+                heartbeatToJoin?.join()
+            }
+        }
+    }
 
-            if (activeConnection != null) {
-                _connectionState.value =
-                    ConnectionState.Disconnecting(activeConnection)
+    suspend fun send(data: ByteArray) {
+        mutex.withLock {
+            check(!isClosed.get()) {
+                "Connection manager has been closed."
+            }
+
+            check(_connectionState.value is ConnectionState.Connected) {
+                "Cannot send data: not connected."
             }
 
             try {
-                transport.disconnect()
-
-                _connectionState.value =
-                    ConnectionState.Disconnected
+                transport.send(data)
 
             } catch (error: CancellationException) {
-
-                cleanupTransport()
-
-                _connectionState.value =
-                    ConnectionState.Disconnected
-
                 throw error
 
             } catch (error: Exception) {
+                activeConnectionToken = null
 
-                _connectionState.value =
-                    ConnectionState.Error(
-                        message = error.message ?: "Disconnection failed.",
-                        canRetry = true
+                val job = heartbeatJob
+                heartbeatJob = null
+                job?.cancel()
+
+                cleanupTransport()
+
+                if (isClosed.get()) {
+                    setState(ConnectionState.Disconnected)
+                } else {
+                    setState(
+                        ConnectionState.Error(
+                            message = error.message
+                                ?: "Data transmission failed.",
+                            canRetry = true
+                        )
                     )
+                }
+
+                throw error
             }
         }
     }
 
-    suspend fun send(data: ByteArray) = mutex.withLock {
-
-        check(_connectionState.value is ConnectionState.Connected) {
-            "Cannot send data: not connected."
-        }
-
-        try {
-            transport.send(data)
-
-        } catch (error: CancellationException) {
-            throw error
-
-        } catch (error: Exception) {
-
-            heartbeatJob?.cancel()
-
-            cleanupTransport()
-
-            if (isClosed) {
-                _connectionState.value = ConnectionState.Disconnected
-            } else {
-                _connectionState.value =
-                    ConnectionState.Error(
-                        message = error.message ?: "Data transmission failed.",
-                        canRetry = true
-                    )
-            }
-
-            throw error
-        }
-    }
-
-    private suspend fun monitorConnection() {
-
+    private suspend fun monitorConnection(connectionToken: Any) {
         var lastPingAt = 0L
         var lastPongAt = System.nanoTime()
 
@@ -230,36 +327,40 @@ class ConnectionManager(
             HEARTBEAT_TIMEOUT_MS * 1_000_000L
 
         while (currentCoroutineContext().isActive) {
-
             val now = System.nanoTime()
 
-            // Send a PING periodically.
             if (now - lastPingAt >= heartbeatIntervalNanos) {
-
-                if (!sendHeartbeatPing()) {
+                if (!sendHeartbeatPing(connectionToken)) {
                     return
                 }
 
                 lastPingAt = System.nanoTime()
             }
 
-            // Wait for incoming messages.
             try {
                 val data = transport.receive()
 
                 val message = try {
                     ProtocolSerializer.deserialize(data)
+                } catch (error: CancellationException) {
+                    throw error
                 } catch (error: Exception) {
-                    // Ignore malformed or unrecognized packets.
                     delay(RECEIVE_RETRY_DELAY_MS)
                     continue
                 }
 
-                if (
-                    message.type == ProtocolMessageType.PONG &&
-                    message.version == 1
-                ) {
-                    lastPongAt = System.nanoTime()
+                when {
+                    message.version != 1 -> {
+                        // Ignore messages using unsupported protocol versions.
+                    }
+
+                    message.type == ProtocolMessageType.PONG -> {
+                        lastPongAt = System.nanoTime()
+                    }
+
+                    else -> {
+                        // Ignore valid but unexpected messages.
+                    }
                 }
 
             } catch (error: SocketTimeoutException) {
@@ -269,26 +370,34 @@ class ConnectionManager(
                 throw error
 
             } catch (error: Exception) {
+                if (!currentCoroutineContext().isActive) {
+                    return
+                }
+
                 markConnectionLost(
+                    connectionToken,
                     error.message ?: "Connection to server was lost."
                 )
                 return
             }
 
-            // Check whether the server has stopped responding.
-            if (System.nanoTime() - lastPongAt >= heartbeatTimeoutNanos) {
+            if (!currentCoroutineContext().isActive) {
+                return
+            }
 
+            if (System.nanoTime() - lastPongAt >= heartbeatTimeoutNanos) {
                 markConnectionLost(
+                    connectionToken,
                     "Server stopped responding."
                 )
-
                 return
             }
         }
     }
 
-    private suspend fun sendHeartbeatPing(): Boolean {
-
+    private suspend fun sendHeartbeatPing(
+        connectionToken: Any
+    ): Boolean {
         val ping = ProtocolSerializer.serialize(
             ProtocolMessage(
                 type = ProtocolMessageType.PING
@@ -296,8 +405,11 @@ class ConnectionManager(
         )
 
         return mutex.withLock {
-
-            if (_connectionState.value !is ConnectionState.Connected) {
+            if (
+                isClosed.get() ||
+                activeConnectionToken !== connectionToken ||
+                _connectionState.value !is ConnectionState.Connected
+            ) {
                 return@withLock false
             }
 
@@ -309,60 +421,118 @@ class ConnectionManager(
                 throw error
 
             } catch (error: Exception) {
-
-                if (_connectionState.value !is ConnectionState.Connected) {
+                if (
+                    isClosed.get() ||
+                    activeConnectionToken !== connectionToken ||
+                    _connectionState.value !is ConnectionState.Connected
+                ) {
                     return@withLock false
                 }
 
                 cleanupTransport()
 
-                if (_connectionState.value is ConnectionState.Connected) {
-                    _connectionState.value =
-                        ConnectionState.Error(
-                            message = error.message ?: "Heartbeat failed.",
-                            canRetry = true
-                        )
+                if (
+                    isClosed.get() ||
+                    activeConnectionToken !== connectionToken
+                ) {
+                    return@withLock false
                 }
+
+                activeConnectionToken = null
+                heartbeatJob = null
+
+                setState(
+                    ConnectionState.Error(
+                        message = error.message ?: "Heartbeat failed.",
+                        canRetry = true
+                    )
+                )
 
                 false
             }
         }
     }
 
-    private suspend fun markConnectionLost(message: String) {
-
+    private suspend fun markConnectionLost(
+        connectionToken: Any,
+        message: String
+    ) {
         mutex.withLock {
-
-            if (_connectionState.value !is ConnectionState.Connected) {
+            if (
+                isClosed.get() ||
+                activeConnectionToken !== connectionToken ||
+                _connectionState.value !is ConnectionState.Connected
+            ) {
                 return@withLock
             }
 
             cleanupTransport()
 
-            _connectionState.value =
+            if (
+                isClosed.get() ||
+                activeConnectionToken !== connectionToken
+            ) {
+                return@withLock
+            }
+
+            activeConnectionToken = null
+            heartbeatJob = null
+
+            setState(
                 ConnectionState.Error(
                     message = message,
                     canRetry = true
                 )
+            )
+        }
+    }
+
+    private fun setState(state: ConnectionState) {
+        synchronized(stateLock) {
+            _connectionState.value =
+                if (isClosed.get()) {
+                    ConnectionState.Disconnected
+                } else {
+                    state
+                }
         }
     }
 
     private suspend fun cleanupTransport() {
         withContext(NonCancellable) {
-            runCatching {
+            try {
                 transport.disconnect()
+
+            } catch (error: Exception) {
+                Log.e(
+                    TAG,
+                    "Transport cleanup failed.",
+                    error
+                )
             }
         }
     }
 
     fun close() {
-        isClosed = true
+        if (!isClosed.compareAndSet(false, true)) {
+            return
+        }
 
-        heartbeatJob?.cancel()
-        heartbeatJob = null
+        val jobToCancel = synchronized(stateLock) {
+            activeConnectionToken = null
 
-        _connectionState.value = ConnectionState.Disconnected
+            val job = heartbeatJob
+            heartbeatJob = null
 
-        transport.close()
+            _connectionState.value = ConnectionState.Disconnected
+
+            job
+        }
+
+        jobToCancel?.cancel()
+
+        runCatching {
+            transport.close()
+        }
     }
 }

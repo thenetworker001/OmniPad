@@ -9,7 +9,8 @@ enum class ProtocolMessageType {
     HELLO_ACK,
     PING,
     PONG,
-    GAMEPAD_STATE
+    GAMEPAD_STATE,
+    DISCONNECT
 }
 
 @Serializable
