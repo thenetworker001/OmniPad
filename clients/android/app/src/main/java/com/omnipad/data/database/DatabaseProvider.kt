@@ -17,7 +17,6 @@ object DatabaseProvider {
                 OmniPadDatabase::class.java,
                 "omnipad_database"
             )
-                .addMigrations(OmniPadDatabase.MIGRATION_1_2)
                 .build()
                 .also { INSTANCE = it }
         }

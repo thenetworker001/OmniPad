@@ -7,7 +7,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [ControllerLayoutEntity::class],
-    version = 2,
+    version = 1,
     exportSchema = true
 )
 abstract class OmniPadDatabase : RoomDatabase() {
