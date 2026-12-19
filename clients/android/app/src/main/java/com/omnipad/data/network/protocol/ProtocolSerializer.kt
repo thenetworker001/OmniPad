@@ -17,6 +17,8 @@ object ProtocolSerializer {
     }
 
     fun deserialize(data: ByteArray): ProtocolMessage {
-        return json.decodeFromString(data.decodeToString())
+        return json.decodeFromString(
+            data.decodeToString(throwOnInvalidSequence = true)
+        )
     }
 }

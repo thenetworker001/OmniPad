@@ -12,9 +12,6 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonObject
-
 class GamepadTransmitter(
     private val inputManager: InputManager,
     private val connectionManager: ConnectionManager
@@ -68,11 +65,9 @@ class GamepadTransmitter(
     }
 
     private fun serializeGamepadState(): ByteArray {
-        val stateJson = GamepadPacketSerializer.serialize(
+        val payload = GamepadPacketSerializer.serialize(
             inputManager.state.value
         )
-
-        val payload = Json.parseToJsonElement(stateJson).jsonObject
 
         val message = ProtocolMessage(
             type = ProtocolMessageType.GAMEPAD_STATE,
