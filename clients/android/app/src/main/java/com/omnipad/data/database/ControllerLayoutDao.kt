@@ -17,7 +17,7 @@ interface ControllerLayoutDao {
     suspend fun insertLayout(layout: ControllerLayoutEntity)
 
     @Update
-    suspend fun updateLayout(layout: ControllerLayoutEntity)
+    suspend fun updateLayout(layout: ControllerLayoutEntity): Int
 
     @Query("DELETE FROM controller_layouts WHERE id = :layoutId")
     suspend fun deleteLayout(layoutId: String)

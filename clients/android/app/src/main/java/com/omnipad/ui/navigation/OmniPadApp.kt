@@ -40,6 +40,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Alignment
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 
 private object Routes {
     const val HOME = "home"
@@ -83,6 +86,16 @@ fun OmniPadApp() {
     val layoutViewModel: LayoutViewModel = viewModel(
         factory = factory
     )
+
+    val snackbarHostState = remember {
+        SnackbarHostState()
+    }
+
+    LaunchedEffect(layoutViewModel) {
+        layoutViewModel.uiMessages.collect { message ->
+            snackbarHostState.showSnackbar(message)
+        }
+    }
 
     val connectionViewModel: ConnectionViewModel = viewModel()
 
@@ -142,6 +155,9 @@ fun OmniPadApp() {
     }
 
     Scaffold(
+        snackbarHost = {
+            SnackbarHost(hostState = snackbarHostState)
+        },
         bottomBar = {
             if (
                 currentRoute != Routes.EDITOR &&

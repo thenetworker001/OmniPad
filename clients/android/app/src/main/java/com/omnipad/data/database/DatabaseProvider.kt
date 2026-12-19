@@ -12,17 +12,14 @@ object DatabaseProvider {
 
         return INSTANCE ?: synchronized(this) {
 
-            val instance = Room.databaseBuilder(
+            INSTANCE ?: Room.databaseBuilder(
                 context.applicationContext,
                 OmniPadDatabase::class.java,
                 "omnipad_database"
             )
                 .addMigrations(OmniPadDatabase.MIGRATION_1_2)
                 .build()
-
-            INSTANCE = instance
-
-            instance
+                .also { INSTANCE = it }
         }
     }
 }

@@ -15,6 +15,11 @@ import kotlinx.coroutines.launch
 import java.util.UUID
 import kotlinx.coroutines.flow.map
 import com.omnipad.data.model.ControlInstance
+import android.util.Log
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 class LayoutViewModel(
     private val repository: LayoutRepository,
@@ -26,6 +31,25 @@ class LayoutViewModel(
     )
 
     val activeLayoutId: StateFlow<String> = _activeLayoutId
+
+    private val _uiMessages = Channel<String>(Channel.BUFFERED)
+    val uiMessages = _uiMessages.receiveAsFlow()
+
+    private suspend fun runLayoutOperation(
+        errorMessage: String,
+        operation: suspend () -> Unit
+    ): Boolean {
+        return try {
+            operation()
+            true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e("LayoutViewModel", errorMessage, e)
+            _uiMessages.send(errorMessage)
+            false
+        }
+    }
 
     val layouts: StateFlow<List<ControllerLayout>> =
         repository.getAllLayouts()
@@ -53,18 +77,32 @@ class LayoutViewModel(
                 } else {
                     BuiltInLayouts.DEFAULT_GAMEPAD.id
                 }
-            }.collect { validId ->
-
-                if (_activeLayoutId.value != validId) {
-                    _activeLayoutId.value = validId
-                }
-
-                // Persist the fallback if the saved ID is invalid.
-                settingsRepository.saveActiveLayoutId(validId)
             }
+                .distinctUntilChanged()
+                .collect { validId ->
+
+                    if (_activeLayoutId.value != validId) {
+                        _activeLayoutId.value = validId
+                    }
+
+                    // Persist the fallback if the saved ID is invalid.
+                    settingsRepository.saveActiveLayoutId(validId)
+                }
         }
     }
 
+    private fun buildNewLayout(
+        name: String,
+        controls: List<ControlInstance>
+    ): ControllerLayout {
+        return ControllerLayout(
+            id = UUID.randomUUID().toString(),
+            name = name,
+            description = "",
+            isBuiltIn = false,
+            controls = controls.toList()
+        )
+    }
     fun activateLayout(id: String) {
         if (layouts.value.any { it.id == id }) {
             _activeLayoutId.value = id
@@ -79,11 +117,20 @@ class LayoutViewModel(
         val copy = original.copy(
             id = UUID.randomUUID().toString(),
             name = "${original.name} Copy",
-            isBuiltIn = false
+            isBuiltIn = false,
+            controls = original.controls.map { control ->
+                control.copy(
+                    definition = control.definition.copy(
+                        id = UUID.randomUUID().toString()
+                    )
+                )
+            }
         )
 
         viewModelScope.launch {
-            repository.insertLayout(copy)
+            runLayoutOperation("Couldn't duplicate layout.") {
+                repository.insertLayout(copy)
+            }
         }
     }
 
@@ -121,19 +168,21 @@ class LayoutViewModel(
     ) {
         val trimmedName = name.trim()
 
-        if (trimmedName.isBlank()) return
+        if (trimmedName.isBlank()) {
+            _uiMessages.trySend("Layout name cannot be empty.")
+            return
+        }
 
-        val newLayout = ControllerLayout(
-            id = UUID.randomUUID().toString(),
-            name = trimmedName,
-            description = "",
-            isBuiltIn = false,
-            controls = controls.toList()
-        )
+        val newLayout = buildNewLayout(trimmedName, controls)
 
         viewModelScope.launch {
-            repository.insertLayout(newLayout)
-            onSaved()
+            val success = runLayoutOperation("Couldn't create layout.") {
+                repository.insertLayout(newLayout)
+            }
+
+            if (success) {
+                onSaved()
+            }
         }
     }
 
@@ -144,38 +193,55 @@ class LayoutViewModel(
         onSaved: () -> Unit
     ) {
         val trimmedName = name.trim()
-        if (trimmedName.isBlank()) return
+        if (trimmedName.isBlank()) {
+            _uiMessages.trySend("Layout name cannot be empty.")
+            return
+        }
 
         viewModelScope.launch {
-            if (existingLayoutId != null) {
 
-                val existing = layouts.value.firstOrNull {
+            val existingLayout = if (existingLayoutId != null) {
+                layouts.value.firstOrNull {
                     it.id == existingLayoutId
-                } ?: return@launch
-
-                if (existing.isBuiltIn) return@launch
-
-                repository.updateLayout(
-                    existing.copy(
-                        name = trimmedName,
-                        controls = controls.toList()
-                    )
-                )
-
+                } ?: run {
+                    _uiMessages.send("Couldn't find the layout. It may have been deleted.")
+                    return@launch
+                }
             } else {
-
-                val newLayout = ControllerLayout(
-                    id = UUID.randomUUID().toString(),
-                    name = trimmedName,
-                    description = "",
-                    isBuiltIn = false,
-                    controls = controls.toList()
-                )
-
-                repository.insertLayout(newLayout)
+                null
             }
 
-            onSaved()
+            if (existingLayout?.isBuiltIn == true) {
+                _uiMessages.send("Built-in layouts cannot be edited.")
+                return@launch
+            }
+
+            val success = runLayoutOperation("Couldn't save layout.") {
+
+                if (existingLayout != null) {
+
+                    val updatedRows = repository.updateLayout(
+                        existingLayout.copy(
+                            name = trimmedName,
+                            controls = controls.toList()
+                        )
+                    )
+
+                    check(updatedRows > 0) {
+                        "Layout no longer exists in the database."
+                    }
+
+                } else {
+
+                    val newLayout = buildNewLayout(trimmedName, controls)
+
+                    repository.insertLayout(newLayout)
+                }
+            }
+
+            if (success) {
+                onSaved()
+            }
         }
     }
 }

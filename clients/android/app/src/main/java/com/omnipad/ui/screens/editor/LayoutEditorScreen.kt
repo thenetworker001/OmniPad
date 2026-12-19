@@ -34,6 +34,7 @@ import com.omnipad.data.model.ControlType
 import com.omnipad.data.model.ControlColor
 import com.omnipad.ui.viewmodel.LayoutViewModel
 import com.omnipad.data.model.ControllerLayout
+import java.util.UUID
 
 @Composable
 fun LayoutEditorScreen(
@@ -931,31 +932,35 @@ fun LayoutEditorScreen(
 
                             controls.forEach { (label, controlId) ->
 
-                                val alreadyAdded = editorControls.any {
-                                    it.definition.id == controlId
-                                }
+                                val defaultControl =
+                                    BuiltInLayouts.DEFAULT_GAMEPAD.controls
+                                        .firstOrNull {
+                                            it.definition.id == controlId
+                                        }
+
+                                val alreadyAdded = defaultControl != null &&
+                                        editorControls.any {
+                                            it.definition.type == defaultControl.definition.type &&
+                                                    it.definition.mapping == defaultControl.definition.mapping
+                                        }
 
                                 TextButton(
                                     onClick = {
 
-                                        val defaultControl =
-                                            BuiltInLayouts.DEFAULT_GAMEPAD.controls
-                                                .firstOrNull {
-                                                    it.definition.id == controlId
-                                                }
-
                                         if (defaultControl != null && !alreadyAdded) {
 
-                                            editorControls.add(
-                                                defaultControl.copy(
-                                                    position = ControlPosition(
-                                                        centerX = 0.5f,
-                                                        centerY = 0.5f
-                                                    )
+                                            val newControl = defaultControl.copy(
+                                                definition = defaultControl.definition.copy(
+                                                    id = UUID.randomUUID().toString()
+                                                ),
+                                                position = ControlPosition(
+                                                    centerX = 0.5f,
+                                                    centerY = 0.5f
                                                 )
                                             )
 
-                                            selectedControlId = controlId
+                                            editorControls.add(newControl)
+                                            selectedControlId = newControl.definition.id
                                         }
 
                                         showAddControlDialog = false
