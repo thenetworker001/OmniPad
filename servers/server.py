@@ -144,26 +144,47 @@ def create_gamepad():
         ecodes.EV_ABS: [
             (ecodes.ABS_X, AbsInfo(0, -32768, 32767, 0, 0, 0)),
             (ecodes.ABS_Y, AbsInfo(0, -32768, 32767, 0, 0, 0)),
-
             (ecodes.ABS_RX, AbsInfo(0, -32768, 32767, 0, 0, 0)),
             (ecodes.ABS_RY, AbsInfo(0, -32768, 32767, 0, 0, 0)),
-
             (ecodes.ABS_Z, AbsInfo(0, 0, 255, 0, 0, 0)),
             (ecodes.ABS_RZ, AbsInfo(0, 0, 255, 0, 0, 0)),
-
             (ecodes.ABS_HAT0X, AbsInfo(0, -1, 1, 0, 0, 0)),
             (ecodes.ABS_HAT0Y, AbsInfo(0, -1, 1, 0, 0, 0)),
         ]
     }
 
-    gamepad = UInput(
-        capabilities,
-        name="OmniPad Virtual Gamepad",
-        vendor=0x1234,
-        product=0x5678
-    )
+    gamepad = UInput.__new__(UInput)
 
-    logger.info("Virtual gamepad created.")
+    try:
+        UInput.__init__(
+            gamepad,
+            capabilities,
+            name="OmniPad Virtual Gamepad",
+            vendor=0x1234,
+            product=0x5678
+        )
+
+    except Exception:
+    device = getattr(gamepad, "device", None)
+
+    if device is not None:
+        try:
+            device.close()
+        except Exception:
+            logger.exception(
+                "Failed to close partially initialized input device."
+            )
+
+    gamepad.device = None
+
+    try:
+        gamepad.close()
+    except Exception:
+        logger.exception(
+            "Failed to close partially initialized virtual gamepad."
+        )
+
+    raise
 
     return gamepad
 
@@ -779,7 +800,7 @@ def main():
             try:
                 server.close()
 
-            except OSError:
+            except Exception:
                 logger.exception("Failed to close UDP socket.")
 
         # Close the virtual gamepad.
