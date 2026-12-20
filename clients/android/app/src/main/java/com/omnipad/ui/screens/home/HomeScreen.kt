@@ -8,7 +8,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,10 +28,10 @@ fun HomeScreen(
     onChangeLayout: () -> Unit,
     onManageConnection: () -> Unit
 ) {
-    val layouts by layoutViewModel.layouts.collectAsState()
-    val activeLayoutId by layoutViewModel.activeLayoutId.collectAsState()
+    val layouts by layoutViewModel.layouts.collectAsStateWithLifecycle()
+    val activeLayoutId by layoutViewModel.activeLayoutId.collectAsStateWithLifecycle()
 
-    val connectionState by connectionViewModel.connectionState.collectAsState()
+    val connectionState by connectionViewModel.connectionState.collectAsStateWithLifecycle()
 
     val activeLayout = layouts.find {
         it.id == activeLayoutId

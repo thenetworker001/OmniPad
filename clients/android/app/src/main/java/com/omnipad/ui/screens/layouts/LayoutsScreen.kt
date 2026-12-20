@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import com.omnipad.data.model.ControllerLayout
 import com.omnipad.ui.theme.OmniSurface
 import com.omnipad.ui.viewmodel.LayoutViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
 fun LayoutsScreen(
@@ -23,8 +24,8 @@ fun LayoutsScreen(
     onCreateLayout: () -> Unit,
     onEditLayout: (String) -> Unit
 ) {
-    val layoutsFromViewModel by layoutViewModel.layouts.collectAsState()
-    val activeLayoutId by layoutViewModel.activeLayoutId.collectAsState()
+    val layoutsFromViewModel by layoutViewModel.layouts.collectAsStateWithLifecycle()
+    val activeLayoutId by layoutViewModel.activeLayoutId.collectAsStateWithLifecycle()
 
     val layouts = layoutsFromViewModel.sortedWith(
         compareBy<ControllerLayout> {

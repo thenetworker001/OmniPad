@@ -21,6 +21,7 @@ import com.omnipad.data.connection.TransportType
 import com.omnipad.data.connection.WifiAddress
 import com.omnipad.ui.theme.*
 import com.omnipad.ui.viewmodel.ConnectionViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 private enum class ConnectionMethod {
     WIFI, USB, BLUETOOTH
@@ -56,7 +57,7 @@ fun ConnectionScreen(
     }
 
     val connectionState by
-    connectionViewModel.connectionState.collectAsState()
+    connectionViewModel.connectionState.collectAsStateWithLifecycle()
 
     val isConnected = connectionState is ConnectionState.Connected
 

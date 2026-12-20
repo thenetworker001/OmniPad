@@ -72,8 +72,10 @@ fun OmniPadApp() {
     }
 
     // Create the settings repository.
-    val settingsRepository = remember(context) {
-        SettingsRepository(context)
+    val appContext = context.applicationContext
+
+    val settingsRepository = remember(appContext) {
+        SettingsRepository(appContext)
     }
 
     // Create the ViewModel factory.
