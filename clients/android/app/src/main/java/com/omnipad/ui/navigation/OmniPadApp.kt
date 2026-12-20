@@ -45,6 +45,22 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import android.content.ContextWrapper
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.ViewModule
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.ui.graphics.Color
+import com.omnipad.ui.theme.OmniSurface
+import com.omnipad.ui.theme.OmniViolet
+import com.omnipad.ui.theme.OmniVioletContainer
+import com.omnipad.ui.theme.OmniTextPrimary
+import com.omnipad.ui.theme.OmniTextSecondary
+import androidx.compose.ui.unit.dp
+import androidx.compose.material3.Icon
+import androidx.compose.ui.res.painterResource
+import com.omnipad.R
 
 private object Routes {
     const val HOME = "home"
@@ -169,7 +185,18 @@ fun OmniPadApp() {
                 currentRoute != Routes.CONTROLLER &&
                 currentRoute != Routes.CONNECTION
             ) {
-                NavigationBar {
+                NavigationBar(
+                    containerColor = OmniSurface,
+                    contentColor = OmniTextPrimary,
+                    tonalElevation = 0.dp
+                ) {
+                    val itemColors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = OmniViolet,
+                        selectedTextColor = OmniViolet,
+                        indicatorColor = OmniVioletContainer,
+                        unselectedIconColor = OmniTextSecondary,
+                        unselectedTextColor = OmniTextSecondary
+                    )
 
                     NavigationBarItem(
                         selected = currentRoute == Routes.HOME,
@@ -179,13 +206,19 @@ fun OmniPadApp() {
                                 inclusive = false
                             )
                         },
-                        icon = { Text("⌂") },
+                        icon = {
+                            Icon(
+                                imageVector = Icons.Outlined.Home,
+                                contentDescription = "Home"
+                            )
+                        },
                         label = {
                             Text(
-                                text = "Home",
-                                style = MaterialTheme.typography.labelLarge
+                                "Home",
+                                style = MaterialTheme.typography.labelSmall
                             )
-                        }
+                        },
+                        colors = itemColors
                     )
 
                     NavigationBarItem(
@@ -193,13 +226,19 @@ fun OmniPadApp() {
                         onClick = {
                             navigateToTopLevel(Routes.LAYOUTS)
                         },
-                        icon = { Text("▦") },
+                        icon = {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_gamepad),
+                                contentDescription = "Layouts"
+                            )
+                        },
                         label = {
                             Text(
-                                text = "Layouts",
-                                style = MaterialTheme.typography.labelLarge
+                                "Layouts",
+                                style = MaterialTheme.typography.labelSmall
                             )
-                        }
+                        },
+                        colors = itemColors
                     )
 
                     NavigationBarItem(
@@ -207,13 +246,19 @@ fun OmniPadApp() {
                         onClick = {
                             navigateToTopLevel(Routes.SETTINGS)
                         },
-                        icon = { Text("⚙") },
+                        icon = {
+                            Icon(
+                                imageVector = Icons.Outlined.Settings,
+                                contentDescription = "Settings"
+                            )
+                        },
                         label = {
                             Text(
-                                text = "Settings",
-                                style = MaterialTheme.typography.labelLarge
+                                "Settings",
+                                style = MaterialTheme.typography.labelSmall
                             )
-                        }
+                        },
+                        colors = itemColors
                     )
                 }
             }
