@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import android.util.Log
+import com.omnipad.data.validation.LayoutValidator
 
 class LayoutRepository(
     private val dao: ControllerLayoutDao
@@ -44,6 +45,8 @@ class LayoutRepository(
             "Built-in layouts cannot be stored as custom layouts."
         }
 
+        validateLayout(layout)
+
         dao.insertLayout(layout.toEntity())
     }
 
@@ -51,6 +54,8 @@ class LayoutRepository(
         require(!layout.isBuiltIn) {
             "Built-in layouts cannot be updated."
         }
+
+        validateLayout(layout)
 
         return dao.updateLayout(layout.toEntity())
     }
@@ -66,5 +71,13 @@ class LayoutRepository(
             description = description,
             controlsJson = json.encodeToString(controls)
         )
+    }
+
+    private fun validateLayout(layout: ControllerLayout) {
+        val result = LayoutValidator.validate(layout)
+
+        require(result.isValid) {
+            result.errors.joinToString("\n")
+        }
     }
 }

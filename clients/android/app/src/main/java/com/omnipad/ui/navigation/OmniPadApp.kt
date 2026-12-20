@@ -1,6 +1,7 @@
 package com.omnipad.ui.navigation
 
 import android.app.Activity
+import android.content.Context
 import android.content.pm.ActivityInfo
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -43,6 +44,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import android.content.ContextWrapper
 
 private object Routes {
     const val HOME = "home"
@@ -105,7 +107,7 @@ fun OmniPadApp() {
     val currentRoute = backStackEntry?.destination?.route
 
     SideEffect {
-        val activity = context as? Activity
+        val activity = context.findActivity()
 
         activity?.requestedOrientation =
             if (
@@ -334,4 +336,20 @@ fun OmniPadApp() {
             }
         }
     }
+}
+
+private fun Context.findActivity(): Activity? {
+    var current = this
+
+    while (current is ContextWrapper) {
+        if (current is Activity) return current
+
+        val base = current.baseContext
+
+        if (base === current) return null
+
+        current = base
+    }
+
+    return current as? Activity
 }
