@@ -3,6 +3,7 @@ package com.omnipad.ui.screens.connection
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
@@ -13,15 +14,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.omnipad.data.connection.ConnectionState
 import com.omnipad.data.connection.ServerDevice
 import com.omnipad.data.connection.TransportType
 import com.omnipad.data.connection.WifiAddress
 import com.omnipad.ui.theme.*
 import com.omnipad.ui.viewmodel.ConnectionViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 private enum class ConnectionMethod {
     WIFI, USB, BLUETOOTH
@@ -33,8 +32,7 @@ private enum class WifiConnectionMode {
 
 @Composable
 fun ConnectionScreen(
-    connectionViewModel: ConnectionViewModel,
-    onBack: () -> Unit
+    connectionViewModel: ConnectionViewModel
 ) {
     var selectedMethod by remember {
         mutableStateOf(ConnectionMethod.WIFI)
@@ -44,17 +42,9 @@ fun ConnectionScreen(
         mutableStateOf(WifiConnectionMode.SCAN)
     }
 
-    var serverAddress by remember {
-        mutableStateOf("")
-    }
-
-    var serverPort by remember {
-        mutableStateOf("5005")
-    }
-
-    var inputError by remember {
-        mutableStateOf<String?>(null)
-    }
+    var serverAddress by remember { mutableStateOf("") }
+    var serverPort by remember { mutableStateOf("5005") }
+    var inputError by remember { mutableStateOf<String?>(null) }
 
     val connectionState by
     connectionViewModel.connectionState.collectAsStateWithLifecycle()
@@ -68,16 +58,12 @@ fun ConnectionScreen(
 
     val connectionStatus = when (val state = connectionState) {
         ConnectionState.Disconnected -> "Not Connected"
-
         is ConnectionState.Connecting -> "Connecting..."
-
         is ConnectionState.Connected ->
             "Connected to ${state.connection.deviceName}"
 
         is ConnectionState.Reconnecting -> "Reconnecting..."
-
         is ConnectionState.Disconnecting -> "Disconnecting..."
-
         is ConnectionState.Error -> "Connection Error: ${state.message}"
     }
 
@@ -103,58 +89,42 @@ fun ConnectionScreen(
             .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
             .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(24.dp)
+        verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
 
         // Header
-        Row(
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onBack) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Go back",
-                    tint = OmniTextPrimary
-                )
-            }
+        Text(
+            text = "Connection",
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+            color = OmniTextPrimary
+        )
 
-            Spacer(modifier = Modifier.width(8.dp))
-
-            Text(
-                text = "Connection",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = OmniTextPrimary
-            )
-        }
-
-        // Connection Status
+        // Status Card
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(20.dp),
             color = OmniSurface
         ) {
             Column(
                 modifier = Modifier.padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 Text(
-                    text = "CONNECTION STATUS",
+                    text = "STATUS",
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                     color = OmniTextSecondary
                 )
 
-                Row(
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         modifier = Modifier
-                            .size(10.dp)
-                            .background(statusColor, RoundedCornerShape(50))
+                            .size(11.dp)
+                            .background(statusColor, CircleShape)
                     )
 
-                    Spacer(modifier = Modifier.width(10.dp))
+                    Spacer(modifier = Modifier.width(12.dp))
 
                     Text(
                         text = connectionStatus,
@@ -166,11 +136,9 @@ fun ConnectionScreen(
 
                 if (isConnected) {
                     OutlinedButton(
-                        onClick = {
-                            connectionViewModel.disconnect()
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = !isConnecting
+                        onClick = { connectionViewModel.disconnect() },
+                        enabled = !isConnecting,
+                        shape = RoundedCornerShape(12.dp)
                     ) {
                         Text("Disconnect")
                     }
@@ -178,17 +146,20 @@ fun ConnectionScreen(
             }
         }
 
-        // Connection Method Selection
+        // Unified Connection Options Card
         Column(
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+
             Text(
-                text = "CONNECTION METHOD",
+                text = "CONNECTION OPTIONS",
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
                 color = OmniTextSecondary
             )
 
+            // Main Connection Method Selector
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -196,85 +167,62 @@ fun ConnectionScreen(
                 ConnectionMethodButton(
                     text = "Wi-Fi",
                     selected = selectedMethod == ConnectionMethod.WIFI,
-                    onClick = {
-                        selectedMethod = ConnectionMethod.WIFI
-                    },
+                    onClick = { selectedMethod = ConnectionMethod.WIFI },
                     modifier = Modifier.weight(1f)
                 )
 
                 ConnectionMethodButton(
                     text = "USB",
                     selected = selectedMethod == ConnectionMethod.USB,
-                    onClick = {
-                        selectedMethod = ConnectionMethod.USB
-                    },
+                    onClick = { selectedMethod = ConnectionMethod.USB },
                     modifier = Modifier.weight(1f)
                 )
 
                 ConnectionMethodButton(
                     text = "Bluetooth",
                     selected = selectedMethod == ConnectionMethod.BLUETOOTH,
-                    onClick = {
-                        selectedMethod = ConnectionMethod.BLUETOOTH
-                    },
+                    onClick = { selectedMethod = ConnectionMethod.BLUETOOTH },
                     modifier = Modifier.weight(1f)
                 )
             }
-        }
 
-        // Connection Options
-        when (selectedMethod) {
+            // Selected Connection Method Content
+            when (selectedMethod) {
 
-            ConnectionMethod.WIFI -> {
+                ConnectionMethod.WIFI -> {
 
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-
-                    Text(
-                        text = "CONNECT USING",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = OmniTextSecondary
-                    )
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        ConnectionMethodButton(
-                            text = "Scan",
-                            selected = selectedWifiMode == WifiConnectionMode.SCAN,
-                            onClick = {
-                                selectedWifiMode = WifiConnectionMode.SCAN
-                            },
-                            modifier = Modifier.weight(1f)
-                        )
 
-                        ConnectionMethodButton(
-                            text = "Manual",
-                            selected = selectedWifiMode == WifiConnectionMode.MANUAL,
-                            onClick = {
-                                selectedWifiMode = WifiConnectionMode.MANUAL
-                                inputError = null
-                            },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
+                        // Wi-Fi Mode Selector
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            ConnectionMethodButton(
+                                text = "Scan",
+                                selected = selectedWifiMode == WifiConnectionMode.SCAN,
+                                onClick = {
+                                    selectedWifiMode = WifiConnectionMode.SCAN
+                                }
+                            )
 
-                    when (selectedWifiMode) {
+                            ConnectionMethodButton(
+                                text = "Manual",
+                                selected = selectedWifiMode == WifiConnectionMode.MANUAL,
+                                onClick = {
+                                    selectedWifiMode = WifiConnectionMode.MANUAL
+                                    inputError = null
+                                }
+                            )
+                        }
 
-                        // Scan for Servers
-                        WifiConnectionMode.SCAN -> {
+                        when (selectedWifiMode) {
 
-                            Surface(
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(16.dp),
-                                color = OmniSurface
-                            ) {
+                            WifiConnectionMode.SCAN -> {
+
                                 Column(
-                                    modifier = Modifier.padding(20.dp),
-                                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                                    verticalArrangement = Arrangement.spacedBy(14.dp)
                                 ) {
                                     Text(
                                         text = "Find Servers",
@@ -283,42 +231,33 @@ fun ConnectionScreen(
                                         color = OmniTextPrimary
                                     )
 
-                                    Text(
-                                        text = "Search your local Wi-Fi network for computers running the OmniPad server.",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = OmniTextSecondary
-                                    )
-
                                     Button(
                                         onClick = {
                                             // Server discovery will be implemented later.
                                         },
-                                        modifier = Modifier.fillMaxWidth(),
                                         enabled = false,
                                         shape = RoundedCornerShape(12.dp)
                                     ) {
                                         Text("Scan for Servers")
                                     }
 
-                                    Text(
-                                        text = "Automatic server discovery is coming soon. You can connect manually in the meantime.",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = OmniTextSecondary
-                                    )
+                                    Surface(
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = MaterialTheme.colorScheme.primaryContainer
+                                    ) {
+                                        Text(
+                                            text = "Automatic server discovery is coming soon. You can connect manually in the meantime.",
+                                            modifier = Modifier.padding(14.dp),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                                        )
+                                    }
                                 }
                             }
-                        }
 
-                        // Manual Connection
-                        WifiConnectionMode.MANUAL -> {
+                            WifiConnectionMode.MANUAL -> {
 
-                            Surface(
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(16.dp),
-                                color = OmniSurface
-                            ) {
                                 Column(
-                                    modifier = Modifier.padding(20.dp),
                                     verticalArrangement = Arrangement.spacedBy(16.dp)
                                 ) {
                                     Text(
@@ -328,12 +267,6 @@ fun ConnectionScreen(
                                         color = OmniTextPrimary
                                     )
 
-                                    Text(
-                                        text = "Enter the IP address and port of your OmniPad Linux server.",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = OmniTextSecondary
-                                    )
-
                                     OutlinedTextField(
                                         value = serverAddress,
                                         onValueChange = {
@@ -341,12 +274,8 @@ fun ConnectionScreen(
                                             inputError = null
                                         },
                                         modifier = Modifier.fillMaxWidth(),
-                                        label = {
-                                            Text("Server IP Address")
-                                        },
-                                        placeholder = {
-                                            Text("192.168.1.100")
-                                        },
+                                        label = { Text("Server IP Address") },
+                                        placeholder = { Text("192.168.1.100") },
                                         singleLine = true,
                                         keyboardOptions = KeyboardOptions(
                                             keyboardType = KeyboardType.Uri
@@ -362,9 +291,7 @@ fun ConnectionScreen(
                                             inputError = null
                                         },
                                         modifier = Modifier.fillMaxWidth(),
-                                        label = {
-                                            Text("Port")
-                                        },
+                                        label = { Text("Port") },
                                         singleLine = true,
                                         keyboardOptions = KeyboardOptions(
                                             keyboardType = KeyboardType.Number
@@ -381,7 +308,6 @@ fun ConnectionScreen(
 
                                     Button(
                                         onClick = {
-
                                             val host = serverAddress.trim()
                                             val port = serverPort.toIntOrNull()
 
@@ -432,16 +358,9 @@ fun ConnectionScreen(
                         }
                     }
                 }
-            }
 
-            ConnectionMethod.USB -> {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    color = OmniSurface
-                ) {
+                ConnectionMethod.USB -> {
                     Column(
-                        modifier = Modifier.padding(20.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
@@ -457,16 +376,9 @@ fun ConnectionScreen(
                         )
                     }
                 }
-            }
 
-            ConnectionMethod.BLUETOOTH -> {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    color = OmniSurface
-                ) {
+                ConnectionMethod.BLUETOOTH -> {
                     Column(
-                        modifier = Modifier.padding(20.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
@@ -487,6 +399,7 @@ fun ConnectionScreen(
     }
 }
 
+
 @Composable
 private fun ConnectionMethodButton(
     text: String,
@@ -496,8 +409,12 @@ private fun ConnectionMethodButton(
 ) {
     Button(
         onClick = onClick,
-        modifier = modifier.height(48.dp),
-        shape = RoundedCornerShape(12.dp),
+        modifier = modifier.height(40.dp),
+        contentPadding = PaddingValues(
+            horizontal = 16.dp,
+            vertical = 0.dp
+        ),
+        shape = RoundedCornerShape(10.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = if (selected) {
                 MaterialTheme.colorScheme.primary
@@ -511,6 +428,9 @@ private fun ConnectionMethodButton(
             }
         )
     ) {
-        Text(text)
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelLarge
+        )
     }
 }

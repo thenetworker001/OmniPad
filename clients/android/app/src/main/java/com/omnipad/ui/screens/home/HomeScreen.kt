@@ -39,15 +39,10 @@ fun HomeScreen(
 
     val connectionStatus = when (val state = connectionState) {
         ConnectionState.Disconnected -> "Not Connected"
-
         is ConnectionState.Connecting -> "Connecting..."
-
         is ConnectionState.Connected -> "Connected to ${state.connection.deviceName}"
-
         is ConnectionState.Reconnecting -> "Reconnecting..."
-
         is ConnectionState.Disconnecting -> "Disconnecting..."
-
         is ConnectionState.Error -> "Connection Error: ${state.message}"
     }
 
@@ -68,6 +63,7 @@ fun HomeScreen(
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {
+
         // Header
         Column {
             Text(
@@ -76,8 +72,9 @@ fun HomeScreen(
                 fontWeight = FontWeight.Bold,
                 color = OmniTextPrimary
             )
+
             Text(
-                text = "Your phone. Your PC. One controller.",
+                text = "Virtual Gamepad",
                 style = MaterialTheme.typography.bodyMedium,
                 color = OmniTextSecondary
             )
@@ -117,12 +114,6 @@ fun HomeScreen(
                     )
                 }
 
-                Text(
-                    text = "Connect to a computer running the OmniPad Linux server.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = OmniTextSecondary
-                )
-
                 Button(
                     onClick = onManageConnection,
                     modifier = Modifier.fillMaxWidth(),
@@ -147,7 +138,7 @@ fun HomeScreen(
                     text = "ACTIVE LAYOUT",
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
-                    color = OmniTextSecondary
+                    color = MaterialTheme.colorScheme.primary
                 )
 
                 Text(
@@ -159,16 +150,10 @@ fun HomeScreen(
 
                 Text(
                     text = if (activeLayout.isBuiltIn) {
-                        "Built-in layout"
+                        "BUILT-IN"
                     } else {
-                        "Custom layout"
+                        "CUSTOM"
                     },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary
-                )
-
-                Text(
-                    text = activeLayout.description,
                     style = MaterialTheme.typography.bodyMedium,
                     color = OmniTextSecondary
                 )
@@ -189,39 +174,6 @@ fun HomeScreen(
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     Text("Change Layout")
-                }
-            }
-        }
-
-        // Recent Connections
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(
-                text = "RECENT CONNECTIONS",
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
-                color = OmniTextSecondary
-            )
-
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                color = OmniSurface
-            ) {
-                Column(modifier = Modifier.padding(20.dp)) {
-                    Text(
-                        text = "No recent connections",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Medium,
-                        color = OmniTextPrimary
-                    )
-
-                    Spacer(modifier = Modifier.height(6.dp))
-
-                    Text(
-                        text = "Your connected computers will appear here.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = OmniTextSecondary
-                    )
                 }
             }
         }

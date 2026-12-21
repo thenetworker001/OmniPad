@@ -61,6 +61,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Icon
 import androidx.compose.ui.res.painterResource
 import com.omnipad.R
+import androidx.compose.material.icons.outlined.Wifi
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.tween
 
 private object Routes {
     const val HOME = "home"
@@ -166,11 +170,8 @@ fun OmniPadApp() {
 
     val navigateToTopLevel: (String) -> Unit = { route ->
         navController.navigate(route) {
-            popUpTo(navController.graph.findStartDestination().id) {
-                saveState = true
-            }
+            popUpTo(navController.graph.findStartDestination().id)
             launchSingleTop = true
-            restoreState = true
         }
     }
 
@@ -182,8 +183,7 @@ fun OmniPadApp() {
             if (
                 currentRoute != Routes.EDITOR &&
                 currentRoute != Routes.EDIT_EXISTING &&
-                currentRoute != Routes.CONTROLLER &&
-                currentRoute != Routes.CONNECTION
+                currentRoute != Routes.CONTROLLER
             ) {
                 NavigationBar(
                     containerColor = OmniSurface,
@@ -201,10 +201,7 @@ fun OmniPadApp() {
                     NavigationBarItem(
                         selected = currentRoute == Routes.HOME,
                         onClick = {
-                            navController.popBackStack(
-                                route = Routes.HOME,
-                                inclusive = false
-                            )
+                            navigateToTopLevel(Routes.HOME)
                         },
                         icon = {
                             Icon(
@@ -215,6 +212,26 @@ fun OmniPadApp() {
                         label = {
                             Text(
                                 "Home",
+                                style = MaterialTheme.typography.labelSmall
+                            )
+                        },
+                        colors = itemColors
+                    )
+
+                    NavigationBarItem(
+                        selected = currentRoute == Routes.CONNECTION,
+                        onClick = {
+                            navigateToTopLevel(Routes.CONNECTION)
+                        },
+                        icon = {
+                            Icon(
+                                imageVector = Icons.Outlined.Wifi,
+                                contentDescription = "Connections"
+                            )
+                        },
+                        label = {
+                            Text(
+                                "Connections",
                                 style = MaterialTheme.typography.labelSmall
                             )
                         },
@@ -241,25 +258,26 @@ fun OmniPadApp() {
                         colors = itemColors
                     )
 
-                    NavigationBarItem(
-                        selected = currentRoute == Routes.SETTINGS,
-                        onClick = {
-                            navigateToTopLevel(Routes.SETTINGS)
-                        },
-                        icon = {
-                            Icon(
-                                imageVector = Icons.Outlined.Settings,
-                                contentDescription = "Settings"
-                            )
-                        },
-                        label = {
-                            Text(
-                                "Settings",
-                                style = MaterialTheme.typography.labelSmall
-                            )
-                        },
-                        colors = itemColors
-                    )
+                    // Settings Screen
+//                    NavigationBarItem(
+//                        selected = currentRoute == Routes.SETTINGS,
+//                        onClick = {
+//                            navigateToTopLevel(Routes.SETTINGS)
+//                        },
+//                        icon = {
+//                            Icon(
+//                                imageVector = Icons.Outlined.Settings,
+//                                contentDescription = "Settings"
+//                            )
+//                        },
+//                        label = {
+//                            Text(
+//                                "Settings",
+//                                style = MaterialTheme.typography.labelSmall
+//                            )
+//                        },
+//                        colors = itemColors
+//                    )
                 }
             }
         }
@@ -268,6 +286,18 @@ fun OmniPadApp() {
         NavHost(
             navController = navController,
             startDestination = Routes.HOME,
+            enterTransition = {
+                fadeIn(animationSpec = tween(100))
+            },
+            exitTransition = {
+                fadeOut(animationSpec = tween(100))
+            },
+            popEnterTransition = {
+                fadeIn(animationSpec = tween(100))
+            },
+            popExitTransition = {
+                fadeOut(animationSpec = tween(100))
+            },
             modifier = if (
                 currentRoute == Routes.EDITOR ||
                 currentRoute == Routes.EDIT_EXISTING ||
@@ -374,12 +404,7 @@ fun OmniPadApp() {
             }
 
             composable(Routes.CONNECTION) {
-                ConnectionScreen(
-                    connectionViewModel = connectionViewModel,
-                    onBack = {
-                        navController.popBackStack()
-                    }
-                )
+                ConnectionScreen(connectionViewModel = connectionViewModel)
             }
         }
     }

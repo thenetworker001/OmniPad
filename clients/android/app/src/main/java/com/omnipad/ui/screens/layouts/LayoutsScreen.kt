@@ -13,10 +13,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.omnipad.data.model.ControllerLayout
-import com.omnipad.ui.theme.OmniSurface
+import com.omnipad.ui.theme.*
 import com.omnipad.ui.viewmodel.LayoutViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-
+import androidx.compose.foundation.shape.RoundedCornerShape
 @Composable
 fun LayoutsScreen(
     layoutViewModel: LayoutViewModel,
@@ -181,10 +181,16 @@ private fun LayoutCard(
 
                     DropdownMenu(
                         expanded = menuExpanded,
-                        onDismissRequest = { menuExpanded = false }
+                        onDismissRequest = { menuExpanded = false },
+                        shape = RoundedCornerShape(12.dp),
+                        containerColor = OmniSurface,
+                        tonalElevation = 0.dp,
+                        shadowElevation = 8.dp
                     ) {
                         DropdownMenuItem(
-                            text = { Text("Set as Active") },
+                            text = {
+                                Text("Set as Active", color = OmniTextPrimary)
+                            },
                             enabled = !isActive,
                             onClick = {
                                 menuExpanded = false
@@ -193,7 +199,9 @@ private fun LayoutCard(
                         )
 
                         DropdownMenuItem(
-                            text = { Text("Duplicate") },
+                            text = {
+                                Text("Duplicate", color = OmniTextPrimary)
+                            },
                             onClick = {
                                 menuExpanded = false
                                 onDuplicate()
@@ -201,7 +209,9 @@ private fun LayoutCard(
                         )
 
                         DropdownMenuItem(
-                            text = { Text("Rename") },
+                            text = {
+                                Text("Rename", color = OmniTextPrimary)
+                            },
                             enabled = !layout.isBuiltIn,
                             onClick = {
                                 menuExpanded = false
@@ -211,7 +221,9 @@ private fun LayoutCard(
                         )
 
                         DropdownMenuItem(
-                            text = { Text("Delete") },
+                            text = {
+                                Text("Delete", color = MaterialTheme.colorScheme.error)
+                            },
                             enabled = !layout.isBuiltIn,
                             onClick = {
                                 menuExpanded = false
@@ -251,6 +263,11 @@ private fun LayoutCard(
             onDismissRequest = {
                 showDeleteDialog = false
             },
+            shape = RoundedCornerShape(20.dp),
+            containerColor = OmniSurface,
+            tonalElevation = 0.dp,
+            titleContentColor = OmniTextPrimary,
+            textContentColor = OmniTextSecondary,
             title = {
                 Text("Delete Layout?")
             },
@@ -287,6 +304,11 @@ private fun LayoutCard(
             onDismissRequest = {
                 showRenameDialog = false
             },
+            shape = RoundedCornerShape(20.dp),
+            containerColor = OmniSurface,
+            tonalElevation = 0.dp,
+            titleContentColor = OmniTextPrimary,
+            textContentColor = OmniTextSecondary,
             title = {
                 Text("Rename Layout")
             },
