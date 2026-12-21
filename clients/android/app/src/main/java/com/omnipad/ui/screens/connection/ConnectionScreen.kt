@@ -21,6 +21,7 @@ import com.omnipad.data.connection.TransportType
 import com.omnipad.data.connection.WifiAddress
 import com.omnipad.ui.theme.*
 import com.omnipad.ui.viewmodel.ConnectionViewModel
+import com.omnipad.ui.components.PageHeader
 
 private enum class ConnectionMethod {
     WIFI, USB, BLUETOOTH
@@ -93,11 +94,8 @@ fun ConnectionScreen(
     ) {
 
         // Header
-        Text(
-            text = "Connection",
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-            color = OmniTextPrimary
+        PageHeader(
+            title = "CONNECTION"
         )
 
         // Status Card

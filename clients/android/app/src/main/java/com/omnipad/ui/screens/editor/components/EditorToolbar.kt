@@ -2,21 +2,27 @@ package com.omnipad.ui.screens.editor.components
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.foundation.shape.CircleShape
 
 @Composable
 fun BoxScope.EditorToolbar(
-    layoutName: String,
     expanded: Boolean,
     saveEnabled: Boolean,
     validationErrors: List<String>,
     onBack: () -> Unit,
-    onRename: () -> Unit,
     onAddControl: () -> Unit,
     onSave: () -> Unit,
     onCollapse: () -> Unit,
@@ -27,47 +33,86 @@ fun BoxScope.EditorToolbar(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .padding(top = 12.dp),
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
-            tonalElevation = 6.dp,
+            shape = RoundedCornerShape(20.dp),
+            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
+            tonalElevation = 2.dp,
             shadowElevation = 6.dp
         ) {
             Column(
-                modifier = Modifier.padding(8.dp),
+                modifier = Modifier.padding(
+                    horizontal = 8.dp,
+                    vertical = 6.dp
+                ),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
+
+                // Main toolbar row
                 Row(
-                    modifier = Modifier.padding(
-                        horizontal = 4.dp,
-                        vertical = 4.dp
-                    ),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    TextButton(onClick = onBack) {
-                        Text("←")
-                    }
 
-                    TextButton(onClick = onRename) {
-                        Text(
-                            text = "$layoutName ✎",
-                            style = MaterialTheme.typography.titleMedium
+                    OutlinedButton(
+                        onClick = onBack,
+                        contentPadding = PaddingValues(
+                            horizontal = 10.dp,
+                            vertical = 6.dp
                         )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.ArrowBack,
+                            contentDescription = "Back",
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(5.dp))
+                        Text("Back")
                     }
 
-                    Button(onClick = onAddControl) {
-                        Text("+ Add Control")
+                    FilledTonalButton(
+                        onClick = onAddControl,
+                        contentPadding = PaddingValues(
+                            horizontal = 10.dp,
+                            vertical = 6.dp
+                        )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Add,
+                            contentDescription = "Add control",
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(5.dp))
+                        Text("Add")
                     }
 
                     Button(
                         onClick = onSave,
-                        enabled = saveEnabled
+                        enabled = saveEnabled,
+                        contentPadding = PaddingValues(
+                            horizontal = 12.dp,
+                            vertical = 6.dp
+                        )
                     ) {
+                        Icon(
+                            imageVector = Icons.Default.Save,
+                            contentDescription = "Save layout",
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(5.dp))
                         Text("Save")
                     }
+                }
 
-                    TextButton(onClick = onCollapse) {
-                        Text("⌃")
-                    }
+                // Hide toolbar button
+                IconButton(
+                    onClick = onCollapse,
+                    modifier = Modifier.size(32.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.KeyboardArrowUp,
+                        contentDescription = "Hide toolbar",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(24.dp)
+                    )
                 }
 
                 if (validationErrors.isNotEmpty()) {
@@ -75,9 +120,10 @@ fun BoxScope.EditorToolbar(
                         text = validationErrors.joinToString("\n"),
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 4.dp)
+                        modifier = Modifier.padding(
+                            horizontal = 8.dp,
+                            vertical = 4.dp
+                        )
                     )
                 }
             }
@@ -86,19 +132,21 @@ fun BoxScope.EditorToolbar(
         Surface(
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .padding(top = 8.dp),
-            shape = RoundedCornerShape(50.dp),
-            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
-            tonalElevation = 4.dp
+                .padding(top = 12.dp),
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.primaryContainer,
+            tonalElevation = 0.dp
         ) {
-            TextButton(
+            IconButton(
                 onClick = onExpand,
-                contentPadding = PaddingValues(
-                    horizontal = 16.dp,
-                    vertical = 0.dp
-                )
+                modifier = Modifier.size(40.dp)
             ) {
-                Text("⌄")
+                Icon(
+                    imageVector = Icons.Default.KeyboardArrowDown,
+                    contentDescription = "Show toolbar",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(28.dp)
+                )
             }
         }
     }

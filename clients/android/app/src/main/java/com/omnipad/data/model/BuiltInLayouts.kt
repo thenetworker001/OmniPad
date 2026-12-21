@@ -3,12 +3,12 @@ package com.omnipad.data.model
 object BuiltInLayouts {
 
     // Shared visual defaults for every control in the built-in gamepad.
-    // OmniPad theme cyan: #00D4FF, with 65% opacity.
+    // Obsidian Violet: Soft white (#E8EDF2), with 55% opacity.
     private val DEFAULT_CONTROL_COLOR = ControlColor(
-        red = 0,
-        green = 212,
-        blue = 255,
-        opacity = 0.65f
+        red = 167,
+        green = 139,
+        blue = 250,
+        opacity = 0.55f
     )
 
 
@@ -112,7 +112,7 @@ object BuiltInLayouts {
                     )
                 ),
                 appearance = ControlAppearance(
-                    shape = ControlShape.ROUNDED_RECTANGLE,
+                    shape = ControlShape.RECTANGLE,
                     color = DEFAULT_CONTROL_COLOR,
                     width = 0.17f,
                     height = 0.17f
@@ -215,7 +215,7 @@ object BuiltInLayouts {
                     )
                 ),
                 appearance = ControlAppearance(
-                    shape = ControlShape.ROUNDED_RECTANGLE,
+                    shape = ControlShape.RECTANGLE,
                     color = DEFAULT_CONTROL_COLOR,
                     width = 0.07f,
                     height = 0.14f,
@@ -237,7 +237,7 @@ object BuiltInLayouts {
                     )
                 ),
                 appearance = ControlAppearance(
-                    shape = ControlShape.ROUNDED_RECTANGLE,
+                    shape = ControlShape.RECTANGLE,
                     color = DEFAULT_CONTROL_COLOR,
                     width = 0.07f,
                     height = 0.14f,
@@ -259,7 +259,7 @@ object BuiltInLayouts {
                     )
                 ),
                 appearance = ControlAppearance(
-                    shape = ControlShape.ROUNDED_RECTANGLE,
+                    shape = ControlShape.RECTANGLE,
                     color = DEFAULT_CONTROL_COLOR,
                     width = 0.07f,
                     height = 0.50f,
@@ -282,7 +282,7 @@ object BuiltInLayouts {
                     )
                 ),
                 appearance = ControlAppearance(
-                    shape = ControlShape.ROUNDED_RECTANGLE,
+                    shape = ControlShape.RECTANGLE,
                     color = DEFAULT_CONTROL_COLOR,
                     width = 0.07f,
                     height = 0.50f,
@@ -305,7 +305,7 @@ object BuiltInLayouts {
                     )
                 ),
                 appearance = ControlAppearance(
-                    shape = ControlShape.ROUNDED_RECTANGLE,
+                    shape = ControlShape.RECTANGLE,
                     color = DEFAULT_CONTROL_COLOR,
                     width = 0.09f,
                     height = 0.09f,
@@ -327,7 +327,7 @@ object BuiltInLayouts {
                     )
                 ),
                 appearance = ControlAppearance(
-                    shape = ControlShape.ROUNDED_RECTANGLE,
+                    shape = ControlShape.RECTANGLE,
                     color = DEFAULT_CONTROL_COLOR,
                     width = 0.09f,
                     height = 0.09f,
@@ -349,7 +349,7 @@ object BuiltInLayouts {
                     )
                 ),
                 appearance = ControlAppearance(
-                    shape = ControlShape.ROUNDED_RECTANGLE,
+                    shape = ControlShape.RECTANGLE,
                     color = DEFAULT_CONTROL_COLOR,
                     width = 0.09f,
                     height = 0.09f,

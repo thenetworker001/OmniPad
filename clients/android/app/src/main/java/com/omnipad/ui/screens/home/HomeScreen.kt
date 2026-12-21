@@ -19,6 +19,7 @@ import com.omnipad.ui.theme.*
 import com.omnipad.ui.viewmodel.LayoutViewModel
 import com.omnipad.data.connection.ConnectionState
 import com.omnipad.ui.viewmodel.ConnectionViewModel
+import com.omnipad.ui.components.PageHeader
 
 @Composable
 fun HomeScreen(
@@ -65,20 +66,10 @@ fun HomeScreen(
     ) {
 
         // Header
-        Column {
-            Text(
-                text = "OMNIPAD",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                color = OmniTextPrimary
-            )
-
-            Text(
-                text = "Virtual Gamepad",
-                style = MaterialTheme.typography.bodyMedium,
-                color = OmniTextSecondary
-            )
-        }
+        PageHeader(
+            title = "OMNIPAD",
+            subtitle = "Virtual Gamepad"
+        )
 
         // Connection Card
         Surface(

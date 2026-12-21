@@ -38,6 +38,7 @@ import java.util.UUID
 import com.omnipad.ui.screens.editor.components.EditorToolbar
 import com.omnipad.ui.screens.editor.components.ControlPropertiesPanel
 import com.omnipad.data.validation.LayoutValidator
+import androidx.activity.compose.BackHandler
 
 @Composable
 fun LayoutEditorScreen(
@@ -74,12 +75,32 @@ fun LayoutEditorScreen(
         mutableStateOf(initialLayout?.name ?: "Untitled Layout")
     }
 
-    var showRenameDialog by remember {
+    var editingLayoutId by remember(initialLayout?.id) {
+        mutableStateOf(initialLayout?.id)
+    }
+
+    var savedLayoutName by remember(initialLayout?.id) {
+        mutableStateOf(initialLayout?.name ?: "Untitled Layout")
+    }
+
+    var savedControls by remember(initialLayout?.id) {
+        mutableStateOf(initialLayout?.controls.orEmpty())
+    }
+
+    var showUnsavedChangesDialog by remember {
         mutableStateOf(false)
     }
 
-    var editedName by remember(initialLayout?.id) {
-        mutableStateOf(layoutName)
+    var saveAndExitAfterNameDialog by remember {
+        mutableStateOf(false)
+    }
+
+    var showSaveNameDialog by remember {
+        mutableStateOf(false)
+    }
+
+    var newLayoutName by remember(initialLayout?.id) {
+        mutableStateOf("")
     }
 
     var showTopToolbar by remember {
@@ -101,6 +122,10 @@ fun LayoutEditorScreen(
     }
 
     val currentControls = editorControls.toList()
+
+    val hasUnsavedChanges =
+        layoutName != savedLayoutName ||
+                currentControls != savedControls
 
     val validationLayout = ControllerLayout(
         id = initialLayout?.id ?: "editor-validation",
@@ -138,6 +163,57 @@ fun LayoutEditorScreen(
         if (index != -1) {
             editorControls[index] = updatedControl
         }
+    }
+
+    fun saveCurrentLayout(
+        shouldExit: Boolean,
+        nameToSave: String = layoutName
+    ) {
+        layoutViewModel.saveLayout(
+            existingLayoutId = editingLayoutId,
+            name = nameToSave,
+            controls = editorControls.toList()
+        ) { savedLayout ->
+
+            // Update the editor's identity and saved baseline.
+            editingLayoutId = savedLayout.id
+            layoutName = savedLayout.name
+            savedLayoutName = savedLayout.name
+            savedControls = savedLayout.controls.toList()
+
+            if (shouldExit) {
+                onBack()
+            }
+        }
+    }
+
+    fun requestExit() {
+        if (hasUnsavedChanges) {
+            showUnsavedChangesDialog = true
+        } else {
+            onBack()
+        }
+    }
+
+    fun saveAndExit() {
+        if (editingLayoutId == null) {
+            // A new layout needs a name before its first save.
+            newLayoutName = layoutName
+            saveAndExitAfterNameDialog = true
+            showUnsavedChangesDialog = false
+            showSaveNameDialog = true
+        } else {
+            showUnsavedChangesDialog = false
+            saveCurrentLayout(shouldExit = true)
+        }
+    }
+
+    BackHandler(
+        enabled = !showAddControlDialog &&
+                !showSaveNameDialog &&
+                !showUnsavedChangesDialog
+    ) {
+        requestExit()
     }
 
     Box(
@@ -187,7 +263,14 @@ fun LayoutEditorScreen(
         // -------------------------------------------------
 
         BoxWithConstraints(
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+                .fillMaxSize()
+                .clickable(
+                    interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                    indication = null
+                ) {
+                    selectedControlId = null
+                }
         ) {
             val density = LocalDensity.current
 
@@ -250,8 +333,11 @@ fun LayoutEditorScreen(
 
                             shape = when (control.appearance.shape) {
                                 ControlShape.CIRCLE -> CircleShape
-                                ControlShape.SQUARE -> RoundedCornerShape(0.dp)
-                                else -> RoundedCornerShape(8.dp)
+                                ControlShape.RECTANGLE -> RoundedCornerShape(
+                                    percent = (control.appearance.cornerRadius * 100)
+                                        .toInt()
+                                        .coerceIn(0, 50)
+                                )
                             }
                         )
                         .clickable {
@@ -298,29 +384,32 @@ fun LayoutEditorScreen(
         // -------------------------------------------------
 
         EditorToolbar(
-            layoutName = layoutName,
             expanded = showTopToolbar,
-            saveEnabled = validationResult.isValid,
+            saveEnabled = validationResult.isValid && hasUnsavedChanges,
             validationErrors = validationResult.errors,
-            onBack = onBack,
-            onRename = {
-                editedName = layoutName
-                showRenameDialog = true
+
+            onBack = {
+                requestExit()
             },
+
             onAddControl = {
                 showAddControlDialog = true
             },
+
             onSave = {
-                layoutViewModel.saveLayout(
-                    existingLayoutId = initialLayout?.id,
-                    name = layoutName,
-                    controls = editorControls.toList(),
-                    onSaved = onBack
-                )
+                if (editingLayoutId == null) {
+                    newLayoutName = layoutName
+                    saveAndExitAfterNameDialog = false
+                    showSaveNameDialog = true
+                } else {
+                    saveCurrentLayout(shouldExit = false)
+                }
             },
+
             onCollapse = {
                 showTopToolbar = false
             },
+
             onExpand = {
                 showTopToolbar = true
             }
@@ -502,38 +591,34 @@ fun LayoutEditorScreen(
                 }
             },
 
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showAddControlDialog = false
-                    }
-                ) {
-                    Text("Cancel")
-                }
-            }
+            confirmButton = {}
         )
     }
 
     // -------------------------------------------------
-    // Rename dialog
-    // -------------------------------------------------
+// Save New Layout Dialog
+// -------------------------------------------------
 
-    if (showRenameDialog) {
+    if (showSaveNameDialog) {
 
         AlertDialog(
             onDismissRequest = {
-                showRenameDialog = false
+                showSaveNameDialog = false
             },
 
+            shape = RoundedCornerShape(20.dp),
+            containerColor = MaterialTheme.colorScheme.surface,
+            tonalElevation = 0.dp,
+
             title = {
-                Text("Rename Layout")
+                Text("Save Layout")
             },
 
             text = {
                 OutlinedTextField(
-                    value = editedName,
+                    value = newLayoutName,
                     onValueChange = {
-                        editedName = it
+                        newLayoutName = it
                     },
                     label = {
                         Text("Layout name")
@@ -545,10 +630,19 @@ fun LayoutEditorScreen(
             confirmButton = {
                 TextButton(
                     onClick = {
-                        layoutName = editedName.trim()
-                        showRenameDialog = false
+                        val finalName = newLayoutName.trim()
+                        val shouldExit = saveAndExitAfterNameDialog
+
+                        showSaveNameDialog = false
+                        saveAndExitAfterNameDialog = false
+
+                        saveCurrentLayout(
+                            shouldExit = shouldExit,
+                            nameToSave = finalName
+                        )
                     },
-                    enabled = editedName.isNotBlank()
+                    enabled = newLayoutName.isNotBlank() &&
+                            validationResult.isValid
                 ) {
                     Text("Save")
                 }
@@ -557,10 +651,60 @@ fun LayoutEditorScreen(
             dismissButton = {
                 TextButton(
                     onClick = {
-                        showRenameDialog = false
+                        showSaveNameDialog = false
                     }
                 ) {
                     Text("Cancel")
+                }
+            }
+        )
+    }
+
+
+    if (showUnsavedChangesDialog) {
+        AlertDialog(
+            onDismissRequest = {
+                showUnsavedChangesDialog = false
+            },
+            shape = RoundedCornerShape(20.dp),
+            containerColor = MaterialTheme.colorScheme.surface,
+            tonalElevation = 0.dp,
+            title = {
+                Text("Unsaved Changes")
+            },
+            text = {
+                Text("You have unsaved changes. Would you like to save them before leaving?")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        saveAndExit()
+                    }
+                ) {
+                    Text("Save")
+                }
+            },
+            dismissButton = {
+                Row {
+                    TextButton(
+                        onClick = {
+                            showUnsavedChangesDialog = false
+                            onBack()
+                        }
+                    ) {
+                        Text(
+                            "Discard",
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+
+                    TextButton(
+                        onClick = {
+                            showUnsavedChangesDialog = false
+                        }
+                    ) {
+                        Text("Cancel")
+                    }
                 }
             }
         )

@@ -12,7 +12,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.geometry.Offset
@@ -46,8 +45,8 @@ fun TriggerControl(
 
     val shape = when (appearance.shape) {
         ControlShape.CIRCLE -> CircleShape
-        ControlShape.SQUARE -> RectangleShape
-        ControlShape.ROUNDED_RECTANGLE -> RoundedCornerShape(
+
+        ControlShape.RECTANGLE -> RoundedCornerShape(
             percent = (appearance.cornerRadius * 100)
                 .toInt()
                 .coerceIn(0, 50)

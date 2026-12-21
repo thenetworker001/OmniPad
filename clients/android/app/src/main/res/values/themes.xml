@@ -1,5 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
+    <!-- Normal application theme -->
     <style name="Theme.OmniPad" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <!-- Startup splash screen theme -->
+    <style name="Theme.OmniPad.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#0B0F14</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.OmniPad</item>
+    </style>
+
 </resources>

@@ -65,13 +65,13 @@ object LayoutValidator {
                 ControlType.BUTTON -> true
 
                 ControlType.DPAD ->
-                    appearance.shape == ControlShape.SQUARE
+                    appearance.shape == ControlShape.RECTANGLE
 
                 ControlType.ANALOG_STICK ->
                     appearance.shape == ControlShape.CIRCLE
 
                 ControlType.ANALOG_TRIGGER ->
-                    appearance.shape == ControlShape.ROUNDED_RECTANGLE
+                    appearance.shape == ControlShape.RECTANGLE
             }
 
             if (!shapeIsValid) {

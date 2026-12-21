@@ -149,8 +149,11 @@ fun OmniPadApp() {
                 window.decorView
             )
 
-            if (currentRoute == Routes.CONTROLLER) {
-
+            if (
+                currentRoute == Routes.CONTROLLER ||
+                currentRoute == Routes.EDITOR ||
+                currentRoute == Routes.EDIT_EXISTING
+            ) {
                 controller.hide(
                     WindowInsetsCompat.Type.systemBars()
                 )
@@ -160,7 +163,6 @@ fun OmniPadApp() {
                         .BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
 
             } else {
-
                 controller.show(
                     WindowInsetsCompat.Type.systemBars()
                 )

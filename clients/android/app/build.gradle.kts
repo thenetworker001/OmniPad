@@ -67,4 +67,5 @@ dependencies {
     implementation(libs.datastore.preferences)
     implementation(libs.kotlinx.serialization.json)
     implementation("androidx.compose.material:material-icons-extended")
+    implementation(libs.androidx.core.splashscreen)
 }

@@ -231,7 +231,7 @@ class LayoutViewModel(
         existingLayoutId: String?,
         name: String,
         controls: List<ControlInstance>,
-        onSaved: () -> Unit
+        onSaved: (ControllerLayout) -> Unit
     ) {
         val trimmedName = name.trim()
 
@@ -279,7 +279,7 @@ class LayoutViewModel(
             }
 
             if (success) {
-                onSaved()
+                onSaved(layoutToSave)
             }
         }
     }
